@@ -79,6 +79,10 @@ const i18n = {
     "alert.action": "Ação",
     "alert.area": "Área",
     "alert.validity": "Validade",
+    "alert.telegramSend": "Enviar Telegram",
+    "alert.telegramSending": "Enviando alerta pelo Telegram...",
+    "alert.telegramSent": "Alerta enviado pelo Telegram.",
+    "alert.telegramError": "Falha ao enviar pelo Telegram.",
     "pipeline.title": "Pipeline",
     "pipeline.subtitle": "Entrada até alerta",
     "pipeline.input": "Entrada",
@@ -179,6 +183,10 @@ const i18n = {
     "alert.action": "Action",
     "alert.area": "Area",
     "alert.validity": "Validity",
+    "alert.telegramSend": "Send Telegram",
+    "alert.telegramSending": "Sending alert through Telegram...",
+    "alert.telegramSent": "Alert sent through Telegram.",
+    "alert.telegramError": "Failed to send through Telegram.",
     "pipeline.title": "Pipeline",
     "pipeline.subtitle": "Input to alert",
     "pipeline.input": "Input",
@@ -226,6 +234,7 @@ let assistantInitialized = false;
 let assistantWelcomeShown = false;
 let assistantMessages = [];
 let assistantBusy = false;
+let telegramBusy = false;
 let currentLanguage = localStorage.getItem(languageStorageKey) === "en" ? "en" : "pt";
 
 const formatNumber = (value, suffix = "") => {
@@ -852,7 +861,13 @@ function renderMobile(city) {
       <div><strong>${escapeHtml(t("summary.horizon"))}</strong><span>${alert.horizon_minutes} min</span></div>
       <div><strong>${escapeHtml(t("alert.validity"))}</strong><span>${formatDate(alert.expires)}</span></div>
     </div>
+    <div class="alert-actions mobile-alert-actions">
+      <button class="telegram-send" data-telegram-send type="button">${escapeHtml(t("alert.telegramSend"))}</button>
+      <span class="telegram-status" data-telegram-status role="status" aria-live="polite"></span>
+    </div>
   `;
+
+  bindTelegramButtons(city);
 }
 
 function renderAlert(city) {
@@ -869,7 +884,56 @@ function renderAlert(city) {
       <div><strong>${escapeHtml(t("alert.expires"))}</strong><span>${formatDate(alert.expires)}</span></div>
       <div><strong>${escapeHtml(t("alert.action"))}</strong><span>${escapeHtml(localizeInstruction(alert.instruction))}</span></div>
     </div>
+    <div class="alert-actions">
+      <button class="telegram-send" data-telegram-send type="button">${escapeHtml(t("alert.telegramSend"))}</button>
+      <span class="telegram-status" data-telegram-status role="status" aria-live="polite"></span>
+    </div>
   `;
+
+  bindTelegramButtons(city);
+}
+
+async function sendTelegramAlert(city) {
+  if (telegramBusy) return;
+  telegramBusy = true;
+  const buttons = document.querySelectorAll("[data-telegram-send]");
+  const statuses = document.querySelectorAll("[data-telegram-status]");
+  buttons.forEach((button) => { button.disabled = true; });
+  statuses.forEach((status) => {
+    status.className = "telegram-status";
+    status.textContent = t("alert.telegramSending");
+  });
+
+  try {
+    const response = await fetch("/api/telegram/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        municipality: city.slug,
+        language: currentLanguage
+      })
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || t("alert.telegramError"));
+    statuses.forEach((status) => {
+      status.className = "telegram-status is-success";
+      status.textContent = t("alert.telegramSent");
+    });
+  } catch (error) {
+    statuses.forEach((status) => {
+      status.className = "telegram-status is-error";
+      status.textContent = error.message || t("alert.telegramError");
+    });
+  } finally {
+    telegramBusy = false;
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+}
+
+function bindTelegramButtons(city) {
+  document.querySelectorAll("[data-telegram-send]").forEach((button) => {
+    button.onclick = () => sendTelegramAlert(city);
+  });
 }
 
 function renderPipeline(city) {

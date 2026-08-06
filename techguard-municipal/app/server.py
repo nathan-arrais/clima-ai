@@ -71,6 +71,9 @@ class TechGuardHandler(BaseHTTPRequestHandler):
         if path == "/api/chat":
             self._handle_chat()
             return
+        if path == "/api/telegram/send":
+            self._handle_telegram_send()
+            return
 
         if path != "/api/processar-cenario":
             self._send_json({"error": "Rota não encontrada."}, HTTPStatus.NOT_FOUND)
@@ -83,6 +86,70 @@ class TechGuardHandler(BaseHTTPRequestHandler):
             self._send_json({"error": "Município não encontrado."}, HTTPStatus.NOT_FOUND)
             return
         self._send_json({"municipality": municipality, "alert": municipality["alert"], "pipeline_steps": municipality["pipeline_steps"]})
+
+    def _handle_telegram_send(self) -> None:
+        body = self._read_json_body()
+        language = str(body.get("language", "pt")).strip().lower()
+        if language not in {"pt", "en"}:
+            language = "pt"
+
+        slug = str(body.get("municipality") or body.get("municipio") or "").strip().lower()
+        municipality = get_municipality(slug)
+        if municipality is None:
+            self._send_json({"error": "Município não encontrado."}, HTTPStatus.NOT_FOUND)
+            return
+
+        token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+        chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+        if not token or not chat_id:
+            self._send_json(
+                {
+                    "error": (
+                        "Telegram não configurado. Defina TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID "
+                        "no arquivo .env do servidor."
+                    )
+                },
+                HTTPStatus.SERVICE_UNAVAILABLE,
+            )
+            return
+
+        message = self._telegram_alert_message(municipality, language)
+        endpoint = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": message[:4096],
+            "disable_web_page_preview": True,
+        }
+
+        try:
+            response = requests.post(endpoint, json=payload, timeout=20)
+            response_payload = response.json()
+        except requests.RequestException as exc:  # pragma: no cover - integração externa
+            print(f"[techguard-municipal] Falha no envio Telegram: {type(exc).__name__}")
+            self._send_json(
+                {"error": "Não foi possível conectar ao Telegram. Verifique internet, permissões de rede e configuração do bot."},
+                HTTPStatus.BAD_GATEWAY,
+            )
+            return
+        except ValueError:  # pragma: no cover - resposta externa inesperada
+            self._send_json({"error": "Telegram retornou uma resposta inválida."}, HTTPStatus.BAD_GATEWAY)
+            return
+
+        if not response.ok or not response_payload.get("ok"):
+            detail = response_payload.get("description") or f"HTTP {response.status_code}"
+            self._send_json({"error": f"Telegram retornou erro: {detail}"}, HTTPStatus.BAD_GATEWAY)
+            return
+
+        result = response_payload.get("result") if isinstance(response_payload.get("result"), dict) else {}
+        result_chat = result.get("chat") if isinstance(result.get("chat"), dict) else {}
+        self._send_json(
+            {
+                "status": "sent",
+                "municipality": municipality["slug"],
+                "message_id": result.get("message_id"),
+                "chat_id": str(result_chat.get("id", chat_id)),
+            }
+        )
 
     def _handle_chat(self) -> None:
         body = self._read_json_body()
@@ -299,6 +366,65 @@ class TechGuardHandler(BaseHTTPRequestHandler):
         parts = candidates[0].get("content", {}).get("parts", [])
         text = "\n".join(str(part.get("text", "")).strip() for part in parts if part.get("text"))
         return text or "O Gemini retornou uma resposta vazia."
+
+    @staticmethod
+    def _telegram_alert_message(municipality: dict[str, Any], language: str = "pt") -> str:
+        alert = municipality["alert"]
+        if language == "en":
+            risk = {
+                "safe": "Safe",
+                "attention": "Attention",
+                "alert": "Alert",
+                "critical": "Critical",
+            }.get(alert["risk_level"], alert["risk_label"])
+            return "\n".join(
+                [
+                    "TechGuard Climate AI",
+                    f"Alert: {risk} in {municipality['name']}",
+                    f"Event: {alert['event']}",
+                    f"Area: {alert['area']}",
+                    f"Horizon: {alert['horizon_minutes']} min",
+                    f"Severity: {alert['severity']} | Urgency: {alert['urgency']} | Certainty: {alert['certainty']}",
+                    "",
+                    alert["mobile_message"],
+                    "",
+                    "Origin: demonstration pipeline. Confirm operational decisions with Civil Defense and official protocols.",
+                    f"ID: {alert['identifier']}",
+                ]
+            )
+
+        return "\n".join(
+            [
+                "TechGuard Climate AI",
+                f"Alerta: {alert['risk_label']} em {municipality['name']}",
+                f"Evento: {alert['event']}",
+                f"Área: {alert['area']}",
+                f"Horizonte: {alert['horizon_minutes']} min",
+                (
+                    f"Severidade: {TechGuardHandler._cap_label_pt(alert['severity'])} | "
+                    f"Urgência: {TechGuardHandler._cap_label_pt(alert['urgency'])} | "
+                    f"Certeza: {TechGuardHandler._cap_label_pt(alert['certainty'])}"
+                ),
+                "",
+                alert["mobile_message"],
+                "",
+                "Origem: pipeline demonstrativo. Confirme decisões operacionais com a Defesa Civil e protocolos oficiais.",
+                f"ID: {alert['identifier']}",
+            ]
+        )
+
+    @staticmethod
+    def _cap_label_pt(value: str) -> str:
+        return {
+            "Immediate": "Imediata",
+            "Expected": "Esperada",
+            "Likely": "Provável",
+            "Possible": "Possível",
+            "Extreme": "Extrema",
+            "Severe": "Severa",
+            "Moderate": "Moderada",
+            "Minor": "Baixa",
+        }.get(value, value)
 
     def _municipality_from_query(self, query: dict[str, list[str]]) -> dict[str, Any] | None:
         slug = self._query_value(query, "municipio", "blumenau").strip().lower()

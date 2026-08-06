@@ -1,6 +1,6 @@
 # TechGuard Climate AI
 
-Prova de Conceito final do Americas TechGuard para demonstrar um pipeline integrado de dados ambientais, geoespaciais, nowcasting, classificação de risco, alerta móvel simulado, sensoriamento orbital Sentinel-2 e assistente de IA aplicado ao clima.
+Prova de Conceito final do Americas TechGuard para demonstrar um pipeline integrado de dados ambientais, geoespaciais, nowcasting, classificação de risco, alerta móvel simulado, envio opcional por Telegram, sensoriamento orbital Sentinel-2 e assistente de IA aplicado ao clima.
 
 A solução foi preparada para a entrega final **"Apresentação do Pipeline e Demonstração ao Vivo da Prova de Conceito"** do SENAI/SC. O objetivo é demonstrar, ao vivo, um fluxo verificável desde a entrada dos dados até a visualização de um alerta útil para um usuário final em contexto de risco de enchente.
 
@@ -23,7 +23,6 @@ A solução foi preparada para a entrega final **"Apresentação do Pipeline e D
 - [API local](#api-local)
 - [Roteiro sugerido para apresentação](#roteiro-sugerido-para-apresentação)
 - [Plano de contingência](#plano-de-contingência)
-- [Uso de IA e autoria técnica](#uso-de-ia-e-autoria-técnica)
 - [Limitações conhecidas](#limitações-conhecidas)
 - [Próximos passos](#próximos-passos)
 - [Checklist do PDF de entrega](#checklist-do-pdf-de-entrega)
@@ -39,6 +38,7 @@ Demonstrar uma plataforma municipal de inteligência climática capaz de:
 - buscar cenas Sentinel-2 recentes e calcular índices espectrais reais;
 - gerar alerta inspirado em CAP com risco, localização, horizonte temporal e instrução;
 - exibir o alerta em dashboard responsivo com simulação de celular;
+- enviar o alerta por bot do Telegram quando `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` estiverem configurados;
 - permitir perguntas ao assistente Gemini sobre métricas, bases e índices exibidos.
 
 ## Problema e público
@@ -105,7 +105,7 @@ Papel dos módulos:
 - `Integracao-LoRa-Meshtastic`: validação de payloads, classificação por limiares e geração de mensagens curtas.
 - `Mapa-de-Suscetibilidade-a-Inundacoes`: evidências geoespaciais e mapas técnicos usados como referência de suscetibilidade.
 - `urban-flood`: experimento de nowcasting inspirado em U-RNN, com métricas e saídas locais.
-- `techguard-municipal`: aplicação web final que integra os dados, expõe API local, renderiza dashboard, mapa operacional, alerta móvel e chat de IA.
+- `techguard-municipal`: aplicação web final que integra os dados, expõe API local, renderiza dashboard, mapa operacional, alerta móvel, envio por Telegram e chat de IA.
 
 ## Pipeline ponta a ponta
 
@@ -123,7 +123,8 @@ flowchart LR
   J --> L[Dashboard operacional]
   K --> L
   L --> M[Alerta móvel simulado]
-  L --> N[Assistente Gemini opcional]
+  L --> N[Bot Telegram opcional]
+  L --> O[Assistente Gemini opcional]
 ```
 
 Fluxo narrativo da demonstração:
@@ -136,8 +137,9 @@ Fluxo narrativo da demonstração:
 6. A API local gera o alerta com risco, área, horizonte, severidade, urgência, certeza e instrução.
 7. A interface web mostra municípios, mapa, métricas, pipeline, evidências e origem dos dados.
 8. O painel mobile simulado exibe uma mensagem compreensível para usuário não especialista.
-9. O mapa operacional busca uma cena Sentinel-2 recente, prioriza menor nuvem local e calcula índices espectrais reais.
-10. O assistente de IA responde perguntas sobre métricas, bases e índices usando apenas o contexto do painel.
+9. O botão de Telegram pode enviar a mesma mensagem para um celular ou grupo configurado.
+10. O mapa operacional busca uma cena Sentinel-2 recente, prioriza menor nuvem local e calcula índices espectrais reais.
+11. O assistente de IA responde perguntas sobre métricas, bases e índices usando apenas o contexto do painel.
 
 ## Prints da aplicação
 
@@ -152,6 +154,10 @@ Fluxo narrativo da demonstração:
 ### Interface responsiva e alerta móvel simulado
 
 ![Alerta móvel responsivo](techguard-municipal/output/playwright/mobile-alert.png)
+
+### Botão de envio por Telegram
+
+![Envio Telegram](techguard-municipal/output/playwright/telegram-alert-button.png)
 
 ### Camada Sentinel-2 MNDWI
 
@@ -266,8 +272,9 @@ O assistente foi instruído a não inventar dados e a deixar claro que a soluç�
 
 - Earth Search/STAC: usado para Sentinel-2.
 - Gemini API: usado apenas se `GEMINI_API_KEY` estiver configurada.
+- Telegram Bot API: usada apenas se `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` estiverem configurados.
 
-Sem `GEMINI_API_KEY`, o dashboard continua funcionando. Sem internet, os dados locais e a estrutura do alerta continuam demonstráveis, mas a imagem Sentinel e o chat podem falhar ou precisar de evidências previamente capturadas.
+Sem `GEMINI_API_KEY`, o dashboard continua funcionando. Sem Telegram configurado, o alerta móvel simulado continua funcionando. Sem internet, os dados locais e a estrutura do alerta continuam demonstráveis, mas a imagem Sentinel, o chat e o envio por Telegram podem falhar ou precisar de evidências previamente capturadas.
 
 ## Saída e experiência do usuário
 
@@ -280,6 +287,7 @@ Saídas principais:
 - severidade, urgência e certeza inspiradas em CAP;
 - instrução operacional;
 - simulação de alerta em celular;
+- envio opcional do alerta por Telegram;
 - tabela de evidências com origem dos dados;
 - mapa Sentinel-2 com índices espectrais;
 - chat para explicação das métricas.
@@ -298,7 +306,7 @@ Requisitos:
 
 - Python 3.10 ou superior;
 - acesso ao workspace completo com as pastas `Integracao-LoRa-Meshtastic`, `urban-flood` e `techguard-municipal`;
-- internet somente para Sentinel-2 e Gemini;
+- internet somente para Sentinel-2, Gemini e Telegram;
 - Node.js/npm apenas se for gerar novos prints com Playwright.
 
 Instalação recomendada no Windows PowerShell:
@@ -316,7 +324,7 @@ Dependências principais da POC final:
 - `numpy`: cálculo numérico dos índices;
 - `Pillow`: geração de PNG;
 - `rasterio`: leitura de COGs Sentinel-2 e recortes raster;
-- `requests`: chamadas HTTP para Earth Search e Gemini.
+- `requests`: chamadas HTTP para Earth Search, Gemini e Telegram.
 
 ## Configuração de ambiente
 
@@ -326,17 +334,27 @@ Copie o exemplo:
 Copy-Item .\techguard-municipal\.env.example .\techguard-municipal\.env
 ```
 
-Edite `.env` apenas se quiser habilitar o chat Gemini:
+Edite `.env` para habilitar integrações opcionais. O arquivo `.env.example` deve permanecer sem chaves reais:
 
 ```env
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.5-flash-lite
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
 ```
+
+Para usar Telegram:
+
+1. Crie um bot pelo `@BotFather`.
+2. Copie o token para `TELEGRAM_BOT_TOKEN`.
+3. Envie uma mensagem para o bot ou adicione-o ao grupo de destino.
+4. Defina `TELEGRAM_CHAT_ID` no `.env`.
+5. Reinicie o servidor local e use o botão `Enviar Telegram` no painel `Alerta móvel` ou no card `Alerta ativo`.
 
 Regras de segurança:
 
 - nunca publique `.env`;
-- nunca coloque chave real no README, slide ou código;
+- nunca coloque chave real no README, slide, código ou `.env.example`;
 - use `.env.example` apenas com nomes de variáveis e valores vazios ou demonstrativos;
 - restrinja ou rotacione chaves usadas durante testes.
 
@@ -365,8 +383,9 @@ Fluxo recomendado para demonstrar:
 4. Mostrar o mapa operacional e alternar entre RGB, NDVI, NDWI, MNDWI e NDBI.
 5. Mostrar a tabela de evidências e explicar origem simulada/cache/modelo.
 6. Mostrar o painel de alerta móvel.
-7. Abrir o assistente `Clima AI` e perguntar sobre risco, bases ou índices.
-8. Usar o botão `EN/PT` para demonstrar tradução da página.
+7. Clicar em `Enviar Telegram` para demonstrar o alerta chegando ao celular ou grupo, se o bot estiver configurado.
+8. Abrir o assistente `Clima AI` e perguntar sobre risco, bases ou índices.
+9. Usar o botão `EN/PT` para demonstrar tradução da página.
 
 ## Testes
 
@@ -380,7 +399,7 @@ python -m unittest discover -s .\tests
 Resultado validado:
 
 ```text
-Ran 7 tests
+Ran 8 tests
 OK
 ```
 
@@ -393,6 +412,7 @@ Os testes verificam:
 - marcação da origem dos dados;
 - descrição dos modos espectrais;
 - fórmulas de NDVI, MNDWI e NDBI.
+- geração da mensagem Telegram a partir do alerta do pipeline.
 
 ## API local
 
@@ -407,6 +427,7 @@ Endpoints:
 - `GET /api/spectral-image?municipio=blumenau&modo=mndwi&width=960&height=540`: imagem PNG calculada.
 - `POST /api/processar-cenario`: retorna alerta e pipeline para um município.
 - `POST /api/chat`: consulta Gemini quando configurado.
+- `POST /api/telegram/send`: envia o alerta do município selecionado via Telegram quando configurado.
 
 Exemplo:
 
@@ -424,7 +445,7 @@ Tempo total recomendado: 10 minutos.
 | 1 min | Proposta de valor | Painel municipal que integra sensores, bases, nowcasting, satélite e alerta. |
 | 2 min | Arquitetura e pipeline | Explicar diagrama, dados, processamento, APIs e interface. |
 | 2 min | Decisões técnicas | Simulação transparente, cache oficial, maior risco por evidência, Sentinel real recente. |
-| 3 min | Demonstração ao vivo | Executar dashboard, selecionar município, alternar índices, mostrar alerta móvel e chat. |
+| 3 min | Demonstração ao vivo | Executar dashboard, selecionar município, alternar índices, mostrar alerta móvel, envio Telegram e chat. |
 | 1 min | Resultados e evolução | Mostrar limitações, plano de produção e próximos passos. |
 
 ## Plano de contingência
@@ -436,6 +457,7 @@ Riscos previsíveis e alternativas:
 | Sem internet | Sentinel e Gemini podem falhar | Usar dados locais, API `/api/state`, prints em `output/playwright/` e explicar dependência externa. |
 | Earth Search indisponível | Mapa espectral pode não carregar | Mostrar screenshot `sentinel-mndwi.png` e explicar que dados operacionais seguem locais. |
 | Gemini indisponível ou sem chave | Chat não responde | Demonstrar dashboard completo sem chat e explicar que assistente é camada opcional. |
+| Telegram indisponível ou sem token | Envio real ao celular falha | Usar painel mobile simulado e explicar que o envio externo é opcional. |
 | Ambiente Python incompleto | Servidor pode falhar | Instalar `requirements.txt` em venv limpa antes da apresentação. |
 | Resolução de tela ruim | Interface pode ficar pequena | Usar zoom do navegador ou viewport desktop; há layout responsivo. |
 
@@ -447,22 +469,6 @@ Dados locais que permitem demonstração sem API externa:
 - `urban-flood/outputs/`
 - screenshots em `techguard-municipal/output/playwright/`
 
-## Uso de IA e autoria técnica
-
-Ferramentas de IA podem ter apoiado desenvolvimento e refinamento da POC, mas a demonstração deve evidenciar domínio técnico do estudante. Pontos que devem ser explicados com segurança:
-
-- por que a simulação foi usada para sensores;
-- como os payloads são validados;
-- como os riscos são classificados;
-- por que a agregação é conservadora;
-- quais dados são simulados, cacheados ou reais;
-- como os índices Sentinel são calculados;
-- por que a imagem Sentinel não é tempo real;
-- como alterar limiares, fontes, municípios e textos da interface;
-- o que mudaria para produção municipal.
-
-O assistente Gemini não substitui a explicação técnica. Ele é uma funcionalidade da POC para ajudar usuários a interpretar os resultados.
-
 ## Limitações conhecidas
 
 - Sensores LoRa/Meshtastic são simulados em JSONL local.
@@ -470,6 +476,7 @@ O assistente Gemini não substitui a explicação técnica. Ele é uma funcional
 - Nowcasting é uma saída simplificada local, não uma previsão operacional em tempo real.
 - Sentinel-2 não é satélite ao vivo; a POC usa a cena recente disponível com menor nuvem local.
 - Gemini depende de chave e limite de API.
+- Telegram depende de bot, `chat_id`, internet e conversa/grupo de destino previamente autorizado.
 - Não há autenticação, auditoria, banco de dados, controle de usuários ou SLA operacional.
 - A solução não deve ser usada para decisão real de emergência sem validação, governança e integração oficial com Defesa Civil.
 
@@ -484,6 +491,7 @@ Para evoluir para ambiente operacional:
 - registrar auditoria de alertas;
 - adicionar observabilidade e logs estruturados;
 - integrar canais oficiais de alerta;
+- substituir o bot demonstrativo por canal oficial auditável de comunicação;
 - validar limiares com especialistas locais;
 - treinar ou integrar nowcasting com dados reais do município;
 - criar fallback local de cenas Sentinel para demonstrações offline;
@@ -500,14 +508,14 @@ Para evoluir para ambiente operacional:
 | Variáveis de ambiente sem chaves reais | Atendido | `techguard-municipal/.env.example` |
 | Dados de teste e payloads | Atendido | `data/leituras_sensores.jsonl`, `examples/` e `outputs/` |
 | Saídas esperadas | Atendido | alerta, API, prints e testes |
-| Branch/tag/commit final | Pendente administrativo | marcar ao publicar o repositório |
+| Branch/tag/commit final | A confirmar no envio final | informar o commit/tag da versão que será apresentada |
 | Diagrama do pipeline | Atendido | seção Pipeline ponta a ponta |
 | Limitações e próximos passos | Atendido | seções correspondentes |
 | Entrada ambiental ou simulada | Atendido | sensores JSONL e caches |
 | Processamento, inferência ou classificação | Atendido | validação, thresholds, agregação de risco |
 | Saída com risco, localização e horizonte | Atendido | alerta municipal e mobile |
-| Mensagem compreensível | Atendido | alerta móvel simulado |
-| Interface móvel física ou simulada | Atendido | painel mobile responsivo |
+| Mensagem compreensível | Atendido | alerta móvel simulado e mensagem Telegram |
+| Interface móvel física ou simulada | Atendido | painel mobile responsivo e envio Telegram opcional para celular/grupo |
 | Evidência de pipeline integrado | Atendido | dashboard, API, pipeline exibido e testes |
 | Plano de contingência | Atendido | seção Plano de contingência |
 | Proteção de credenciais | Atendido | `.env.example` sem chave e `.gitignore` |

@@ -10,6 +10,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.core import build_state, get_municipality
+from app.server import TechGuardHandler
 from app.spectral import _calculate_index
 
 
@@ -83,6 +84,16 @@ class TestTechGuardMunicipal(unittest.TestCase):
         self.assertAlmostEqual(float(_calculate_index("ndvi", arrays)[0, 0]), 0.5, places=5)
         self.assertAlmostEqual(float(_calculate_index("mndwi", arrays)[0, 0]), 0.142857, places=5)
         self.assertAlmostEqual(float(_calculate_index("ndbi", arrays)[0, 0]), -0.333333, places=5)
+
+    def test_telegram_message_uses_pipeline_alert(self):
+        city = get_municipality("blumenau")
+        message = TechGuardHandler._telegram_alert_message(city, "pt")
+
+        self.assertIn("TechGuard Climate AI", message)
+        self.assertIn(city["alert"]["identifier"], message)
+        self.assertIn(city["alert"]["mobile_message"], message)
+        self.assertIn("Horizonte", message)
+        self.assertIn("pipeline demonstrativo", message)
 
 
 if __name__ == "__main__":
