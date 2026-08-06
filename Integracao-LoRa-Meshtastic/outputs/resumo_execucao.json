@@ -1,0 +1,21 @@
+{
+  "total_processado": 24,
+  "total_erros": 0,
+  "risco_maximo": "critical",
+  "risco_maximo_rotulo": "Crítico",
+  "por_risco": {
+    "safe": 6,
+    "attention": 6,
+    "alert": 6,
+    "critical": 6
+  },
+  "dispositivos": [
+    "tg-blu-ribeirao-01",
+    "tg-fns-itacorubi-01",
+    "tg-jvl-rio-cachoeira-01"
+  ],
+  "sensores": [
+    "chuva_acumulada",
+    "nivel_agua"
+  ]
+}

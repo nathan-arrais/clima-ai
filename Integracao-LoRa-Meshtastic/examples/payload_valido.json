@@ -1,0 +1,20 @@
+{
+  "device_id": "tg-jvl-rio-cachoeira-01",
+  "node_name": "Joinville - Rio Cachoeira",
+  "timestamp": "2026-07-18T22:00:00Z",
+  "latitude": -26.3045,
+  "longitude": -48.8487,
+  "sensor_type": "nivel_agua",
+  "sensor_value": 132.5,
+  "unit": "cm",
+  "risk_level": "alert",
+  "alert_message": "Alerta: nível de água em 132.5 cm no ponto Joinville - Rio Cachoeira. Risco de alagamento.",
+  "source": "simulação software-only",
+  "battery_percent": 82,
+  "rssi_dbm": -91,
+  "snr_db": 5.2,
+  "hop_limit": 3,
+  "mesh_role": "sensor",
+  "sequence_id": 1
+}
+

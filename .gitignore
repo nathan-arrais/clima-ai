@@ -1,0 +1,11 @@
+**/.env
+**/.server.pid
+**/__pycache__/
+**/*.pyc
+**/.playwright-cli/
+.codex/
+/.nested-git-backup/
+/.venv/
+/*.pdf
+.DS_Store
+Thumbs.db

@@ -1,0 +1,14 @@
+{
+  "device_id": "",
+  "node_name": "Ponto sem dados completos",
+  "timestamp": "18/07/2026 22:00",
+  "latitude": -126.3,
+  "longitude": -48.8487,
+  "sensor_type": "nivel_agua",
+  "sensor_value": "alto",
+  "unit": "cm",
+  "risk_level": "perigo",
+  "alert_message": "",
+  "source": "simulação software-only"
+}
+

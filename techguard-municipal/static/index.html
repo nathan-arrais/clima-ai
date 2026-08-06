@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TechGuard Climate AI | Sala de Situação</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <img class="brand-mark" src="/static/logo.svg" alt="" aria-hidden="true">
+      <div>
+        <span class="brand-kicker">TechGuard Climate AI</span>
+        <h1 id="brand-title">Inteligência climática municipal</h1>
+        <p id="brand-subtitle">Nowcasting de enchentes, sensoriamento orbital e alerta operacional</p>
+      </div>
+    </div>
+    <div class="header-cluster">
+      <div class="header-status" id="global-status">Carregando operação...</div>
+      <div class="header-time">
+        <span id="updated-label">Última inferência</span>
+        <strong id="updated-at">Atualização pendente</strong>
+      </div>
+      <button class="language-toggle" id="language-toggle" type="button" aria-label="Translate page to English">
+        <span id="language-toggle-primary">EN</span>
+        <small id="language-toggle-secondary">Translate</small>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="section-title">
+        <h2 id="overview-title">Municípios</h2>
+        <span id="overview-subtitle">3 frentes monitoradas</span>
+      </div>
+      <div class="city-switcher" id="city-switcher" aria-label="Selecionar município"></div>
+      <div class="data-disclosure" id="data-disclosure"></div>
+    </section>
+
+    <section class="map-panel" aria-labelledby="map-title">
+      <div class="section-title map-titlebar">
+        <div>
+          <h2 id="map-title">Mapa operacional</h2>
+          <span id="map-caption">Três cenários municipais monitorados</span>
+        </div>
+        <div class="map-toolbar" id="map-toolbar" aria-label="Camadas e índices do mapa operacional"></div>
+      </div>
+      <div class="map-canvas" id="map-canvas" aria-label="Mapa satelital do município selecionado"></div>
+    </section>
+
+    <aside class="side-stack">
+      <section class="ai-panel" aria-labelledby="ai-title">
+        <div class="section-title">
+          <h2 id="ai-title">Motor de IA</h2>
+          <span id="ai-status">Nowcasting</span>
+        </div>
+        <div id="ai-panel"></div>
+      </section>
+
+      <section class="mobile-panel" aria-labelledby="mobile-title">
+        <div class="section-title">
+          <h2 id="mobile-title">Alerta móvel</h2>
+          <span id="mobile-status">Interface simulada</span>
+        </div>
+        <div class="phone-shell">
+          <div class="phone-top"></div>
+          <div class="phone-alert" id="phone-alert"></div>
+        </div>
+      </section>
+    </aside>
+
+    <section class="summary-grid" id="summary-grid" aria-label="Indicadores operacionais"></section>
+
+    <section class="details">
+      <article class="alert-detail" aria-labelledby="alert-title">
+        <div class="section-title">
+          <h2 id="alert-title">Alerta ativo</h2>
+          <span id="alert-meta">Aguardando seleção</span>
+        </div>
+        <div id="alert-detail"></div>
+      </article>
+
+      <article class="pipeline-detail" aria-labelledby="pipeline-title">
+        <div class="section-title">
+          <h2 id="pipeline-title">Pipeline</h2>
+          <span id="pipeline-subtitle">Entrada até alerta</span>
+        </div>
+        <ol class="pipeline-list" id="pipeline-list"></ol>
+      </article>
+    </section>
+
+    <section class="evidence-section">
+      <div class="section-title">
+        <h2>Evidências e origem dos dados</h2>
+        <span id="evidence-subtitle">Simulação, cache local e bases oficiais modeladas</span>
+      </div>
+      <div class="evidence-layout">
+        <div class="evidence-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th id="th-source">Fonte</th>
+                <th id="th-indicator">Indicador</th>
+                <th id="th-value">Valor</th>
+                <th id="th-risk">Risco</th>
+                <th id="th-origin">Origem</th>
+                <th id="th-detail">Detalhe</th>
+              </tr>
+            </thead>
+            <tbody id="evidence-table"></tbody>
+          </table>
+        </div>
+        <aside class="origin-panel" id="origin-panel" aria-label="Resumo da origem dos dados"></aside>
+      </div>
+    </section>
+  </main>
+
+  <section class="assistant-widget" id="assistant-widget" aria-label="Assistente climático">
+    <button class="assistant-fab" id="assistant-toggle" type="button" aria-expanded="false" aria-controls="assistant-panel">
+      <span class="assistant-avatar" aria-hidden="true">
+        <img src="/static/logo.svg" alt="">
+      </span>
+      <span>Clima AI</span>
+    </button>
+
+    <div class="assistant-panel" id="assistant-panel" role="dialog" aria-labelledby="assistant-title">
+      <div class="assistant-header">
+        <div>
+          <span class="assistant-kicker" id="assistant-kicker">Gemini conectado ao painel</span>
+          <h2 id="assistant-title">Assistente climático</h2>
+        </div>
+        <button class="assistant-close" id="assistant-close" type="button" aria-label="Fechar assistente">×</button>
+      </div>
+      <div class="assistant-context" id="assistant-context">Município atual: Blumenau</div>
+      <div class="assistant-messages" id="assistant-messages" aria-live="polite"></div>
+      <div class="assistant-suggestions" aria-label="Perguntas rápidas">
+        <button type="button" id="suggest-risk" data-question-key="assistant.question.risk">Risco atual</button>
+        <button type="button" id="suggest-sources" data-question-key="assistant.question.sources">Bases e origem</button>
+        <button type="button" id="suggest-indices" data-question-key="assistant.question.indices">Índices Sentinel</button>
+      </div>
+      <form class="assistant-form" id="assistant-form">
+        <input id="assistant-input" name="message" type="text" autocomplete="off" maxlength="800" placeholder="Pergunte sobre métricas, risco ou bases..." aria-label="Mensagem para o assistente">
+        <button type="submit">Enviar</button>
+      </form>
+    </div>
+  </section>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="TechGuard Climate AI">
+  <defs>
+    <linearGradient id="tg-a" x1="10" y1="8" x2="88" y2="90" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#72f5ff"/>
+      <stop offset="0.48" stop-color="#16c784"/>
+      <stop offset="1" stop-color="#ffb020"/>
+    </linearGradient>
+    <linearGradient id="tg-b" x1="22" y1="16" x2="72" y2="84" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#061015"/>
+      <stop offset="1" stop-color="#0c2230"/>
+    </linearGradient>
+  </defs>
+  <path d="M48 6 82 18v25c0 22-14 38-34 47C28 81 14 65 14 43V18L48 6Z" fill="url(#tg-b)" stroke="url(#tg-a)" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M48 24c9 9 16 19 16 30 0 10-7 18-16 18S32 64 32 54c0-11 7-21 16-30Z" fill="#0f1a22" stroke="#72f5ff" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M38 55c5 4 15 4 20 0" fill="none" stroke="#16c784" stroke-width="4" stroke-linecap="round"/>
+  <path d="M25 31c6-6 14-10 23-10s17 4 23 10M30 40c5-5 11-8 18-8s13 3 18 8" fill="none" stroke="#72f5ff" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+  <path d="M34 72 24 80M62 72l10 8M48 72v12" fill="none" stroke="#ffb020" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="24" cy="80" r="4" fill="#ffb020"/>
+  <circle cx="48" cy="84" r="4" fill="#16c784"/>
+  <circle cx="72" cy="80" r="4" fill="#72f5ff"/>
+</svg>

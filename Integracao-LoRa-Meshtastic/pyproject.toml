@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "techguard-alertas-lora-meshtastic"
+version = "0.1.0"
+description = "Simulação de payloads JSON ambientais para alertas inspirados em LoRa/Meshtastic."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+authors = [
+  { name = "Aluno remoto Americas TechGuard" }
+]
+
+[project.scripts]
+techguard-alertas = "techguard_alertas.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+

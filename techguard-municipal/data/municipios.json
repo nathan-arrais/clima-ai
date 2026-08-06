@@ -1,0 +1,260 @@
+{
+  "generated_at": "2026-08-05T18:30:00-03:00",
+  "mode": "cache local demonstrativo com fontes oficiais mapeadas",
+  "sources": [
+    {
+      "id": "sensores",
+      "name": "Sensores LoRa/Meshtastic",
+      "role": "Leituras locais de nível, chuva e telemetria de comunicação",
+      "url": "../Integracao-LoRa-Meshtastic"
+    },
+    {
+      "id": "cemaden",
+      "name": "CEMADEN",
+      "role": "Chuva observada por pluviômetros automáticos",
+      "url": "https://www2.cemaden.gov.br/pluviometros-automatico/"
+    },
+    {
+      "id": "ana",
+      "name": "ANA/HidroWeb",
+      "role": "Séries hidrológicas de nível, vazão e precipitação",
+      "url": "https://www.snirh.gov.br/hidroweb"
+    },
+    {
+      "id": "ibge",
+      "name": "IBGE",
+      "role": "Malha municipal e recorte territorial",
+      "url": "https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html"
+    },
+    {
+      "id": "sgb",
+      "name": "SGB/CPRM",
+      "role": "Áreas suscetíveis à inundação",
+      "url": "https://geoportal.sgb.gov.br/server/rest/services/gestaoterritorial/inundacao/MapServer"
+    },
+    {
+      "id": "mapbiomas",
+      "name": "MapBiomas",
+      "role": "Uso e cobertura do solo",
+      "url": "https://brasil.mapbiomas.org/colecoes-mapbiomas/"
+    },
+    {
+      "id": "nowcasting",
+      "name": "U-RNN simplificado",
+      "role": "Previsão demonstrativa de profundidade de inundação",
+      "url": "../urban-flood"
+    }
+  ],
+  "municipalities": [
+    {
+      "slug": "blumenau",
+      "name": "Blumenau",
+      "uf": "SC",
+      "center": {
+        "latitude": -26.9194,
+        "longitude": -49.0661
+      },
+      "map_position": {
+        "x": 41,
+        "y": 58
+      },
+      "monitoring_point": {
+        "device_id": "tg-blu-ribeirao-01",
+        "name": "Blumenau - Ribeirão Fortaleza",
+        "latitude": -26.9194,
+        "longitude": -49.0661
+      },
+      "scenario": {
+        "area_label": "Ribeirão Fortaleza e entorno do Itajaí-Açu",
+        "horizon_minutes": 30,
+        "effective_at": "2026-08-05T18:30:00-03:00",
+        "instruction_by_risk": {
+          "safe": "Manter monitoramento de rotina.",
+          "attention": "Reforçar acompanhamento dos pluviômetros e equipes de campo.",
+          "alert": "Preparar equipes, verificar rotas de evacuação e comunicar lideranças locais.",
+          "critical": "Acionar resposta municipal, evitar deslocamentos na área e preparar evacuação preventiva."
+        }
+      },
+      "official_cache": {
+        "cemaden": {
+          "station_name": "Blumenau - Itoupava Central",
+          "rain_1h_mm": 62.0,
+          "rain_24h_mm": 146.0,
+          "observed_at": "2026-08-05T18:20:00-03:00"
+        },
+        "ana": {
+          "station_name": "Rio Itajaí-Açu - Blumenau",
+          "river_name": "Rio Itajaí-Açu",
+          "river_level_m": 4.15,
+          "trend": "em elevação",
+          "observed_at": "2026-08-05T18:20:00-03:00",
+          "thresholds_m": {
+            "attention": 2.8,
+            "alert": 3.4,
+            "critical": 4.0
+          }
+        },
+        "ibge": {
+          "municipality_code": "4202404",
+          "municipality_name": "Blumenau"
+        },
+        "sgb": {
+          "dominant_class": "Alta",
+          "technical_note": "Trecho urbano com setores suscetíveis próximos à drenagem principal."
+        },
+        "mapbiomas": {
+          "reference_year": "2024",
+          "urban_area_percent": 48.0,
+          "vegetation_percent": 39.0,
+          "water_percent": 4.0
+        },
+        "nowcasting": {
+          "generated_at": "2026-08-05T18:25:00-03:00",
+          "horizon_minutes": 30,
+          "max_depth_m": 0.32,
+          "confidence_percent": 84.0
+        }
+      }
+    },
+    {
+      "slug": "joinville",
+      "name": "Joinville",
+      "uf": "SC",
+      "center": {
+        "latitude": -26.3045,
+        "longitude": -48.8487
+      },
+      "map_position": {
+        "x": 63,
+        "y": 36
+      },
+      "monitoring_point": {
+        "device_id": "tg-jvl-rio-cachoeira-01",
+        "name": "Joinville - Rio Cachoeira",
+        "latitude": -26.3045,
+        "longitude": -48.8487
+      },
+      "scenario": {
+        "area_label": "Rio Cachoeira, Bucarein e região central",
+        "horizon_minutes": 45,
+        "effective_at": "2026-08-05T18:30:00-03:00",
+        "instruction_by_risk": {
+          "safe": "Manter monitoramento de rotina.",
+          "attention": "Reforçar acompanhamento da chuva acumulada e pontos de alagamento.",
+          "alert": "Mobilizar equipes de prontidão e orientar deslocamentos fora das áreas baixas.",
+          "critical": "Acionar resposta municipal e evitar circulação em vias alagáveis."
+        }
+      },
+      "official_cache": {
+        "cemaden": {
+          "station_name": "Joinville - Bucarein",
+          "rain_1h_mm": 44.0,
+          "rain_24h_mm": 98.0,
+          "observed_at": "2026-08-05T18:20:00-03:00"
+        },
+        "ana": {
+          "station_name": "Rio Cachoeira - Joinville",
+          "river_name": "Rio Cachoeira",
+          "river_level_m": 2.65,
+          "trend": "estável com chuva persistente",
+          "observed_at": "2026-08-05T18:20:00-03:00",
+          "thresholds_m": {
+            "attention": 2.2,
+            "alert": 2.7,
+            "critical": 3.2
+          }
+        },
+        "ibge": {
+          "municipality_code": "4209102",
+          "municipality_name": "Joinville"
+        },
+        "sgb": {
+          "dominant_class": "Alta",
+          "technical_note": "Áreas planas e setores urbanos próximos ao Rio Cachoeira elevam a suscetibilidade."
+        },
+        "mapbiomas": {
+          "reference_year": "2024",
+          "urban_area_percent": 63.0,
+          "vegetation_percent": 28.0,
+          "water_percent": 3.0
+        },
+        "nowcasting": {
+          "generated_at": "2026-08-05T18:25:00-03:00",
+          "horizon_minutes": 45,
+          "max_depth_m": 0.18,
+          "confidence_percent": 78.0
+        }
+      }
+    },
+    {
+      "slug": "florianopolis",
+      "name": "Florianópolis",
+      "uf": "SC",
+      "center": {
+        "latitude": -27.5904,
+        "longitude": -48.5148
+      },
+      "map_position": {
+        "x": 55,
+        "y": 82
+      },
+      "monitoring_point": {
+        "device_id": "tg-fns-itacorubi-01",
+        "name": "Florianópolis - Itacorubi",
+        "latitude": -27.5904,
+        "longitude": -48.5148
+      },
+      "scenario": {
+        "area_label": "Itacorubi, Santa Mônica e corredores de drenagem urbana",
+        "horizon_minutes": 60,
+        "effective_at": "2026-08-05T18:30:00-03:00",
+        "instruction_by_risk": {
+          "safe": "Manter monitoramento de rotina.",
+          "attention": "Acompanhar pontos de drenagem e preparar comunicação preventiva.",
+          "alert": "Orientar equipes para vistoria de pontos de alagamento e vias críticas.",
+          "critical": "Acionar resposta municipal e restringir circulação em áreas de alagamento recorrente."
+        }
+      },
+      "official_cache": {
+        "cemaden": {
+          "station_name": "Florianópolis - Itacorubi",
+          "rain_1h_mm": 27.0,
+          "rain_24h_mm": 72.0,
+          "observed_at": "2026-08-05T18:20:00-03:00"
+        },
+        "ana": {
+          "station_name": "Macrodrenagem Itacorubi",
+          "river_name": "Canal do Itacorubi",
+          "river_level_m": 1.85,
+          "trend": "em elevação lenta",
+          "observed_at": "2026-08-05T18:20:00-03:00",
+          "thresholds_m": {
+            "attention": 1.6,
+            "alert": 2.1,
+            "critical": 2.6
+          }
+        },
+        "ibge": {
+          "municipality_code": "4205407",
+          "municipality_name": "Florianópolis"
+        },
+        "sgb": {
+          "dominant_class": "Média",
+          "technical_note": "Setores baixos e drenagem urbana exigem atenção durante chuva intensa."
+        },
+        "mapbiomas": {
+          "reference_year": "2024",
+          "urban_area_percent": 52.0,
+          "vegetation_percent": 34.0,
+          "water_percent": 8.0
+        },
+        "nowcasting": {
+          "generated_at": "2026-08-05T18:25:00-03:00",
+          "horizon_minutes": 60,
+          "max_depth_m": 0.08,
+          "confidence_percent": 72.0
+        }
+      }
+    }
+  ]
+}

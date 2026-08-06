@@ -1,0 +1,9 @@
+{
+  "arquivos": {
+    "jsonl": "outputs\\alertas_processados.jsonl",
+    "csv": "outputs\\alertas_processados.csv",
+    "resumo": "outputs\\resumo_execucao.json",
+    "log": "outputs\\execucao.log"
+  },
+  "dashboard": "dashboard\\index.html"
+}

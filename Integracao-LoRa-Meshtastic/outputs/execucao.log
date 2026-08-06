@@ -1,0 +1,30 @@
+Execução da simulação Americas TechGuard
+Total processado: 24
+Total com erro: 0
+Risco máximo observado: Crítico (critical)
+
+Alertas gerados:
+- [safe] Seguro: nível de água em 43.3 cm no ponto Joinville - Rio Cachoeira. Situação normal.
+- [safe] Seguro: chuva acumulada em 2.8 mm/h no ponto Florianópolis - Itacorubi. Situação normal.
+- [attention] Atenção: nível de água em 74.3 cm no ponto Blumenau - Ribeirão Fortaleza. Manter monitoramento.
+- [attention] Atenção: chuva acumulada em 19.6 mm/h no ponto Joinville - Rio Cachoeira. Manter monitoramento.
+- [alert] Alerta: nível de água em 127.3 cm no ponto Florianópolis - Itacorubi. Risco de alagamento.
+- [alert] Alerta: chuva acumulada em 39 mm/h no ponto Blumenau - Ribeirão Fortaleza. Risco de alagamento.
+- [critical] Crítico: nível de água em 164 cm no ponto Joinville - Rio Cachoeira. Evite a área e acione resposta.
+- [critical] Crítico: chuva acumulada em 60.4 mm/h no ponto Florianópolis - Itacorubi. Evite a área e acione resposta.
+- [safe] Seguro: nível de água em 44.1 cm no ponto Blumenau - Ribeirão Fortaleza. Situação normal.
+- [safe] Seguro: chuva acumulada em 2.2 mm/h no ponto Joinville - Rio Cachoeira. Situação normal.
+- [attention] Atenção: nível de água em 78.7 cm no ponto Florianópolis - Itacorubi. Manter monitoramento.
+- [attention] Atenção: chuva acumulada em 26.4 mm/h no ponto Blumenau - Ribeirão Fortaleza. Manter monitoramento.
+- [alert] Alerta: nível de água em 127.2 cm no ponto Joinville - Rio Cachoeira. Risco de alagamento.
+- [alert] Alerta: chuva acumulada em 42.5 mm/h no ponto Florianópolis - Itacorubi. Risco de alagamento.
+- [critical] Crítico: nível de água em 166.3 cm no ponto Blumenau - Ribeirão Fortaleza. Evite a área e acione resposta.
+- [critical] Crítico: chuva acumulada em 68.4 mm/h no ponto Joinville - Rio Cachoeira. Evite a área e acione resposta.
+- [safe] Seguro: nível de água em 40.4 cm no ponto Florianópolis - Itacorubi. Situação normal.
+- [safe] Seguro: chuva acumulada em 5.1 mm/h no ponto Blumenau - Ribeirão Fortaleza. Situação normal.
+- [attention] Atenção: nível de água em 81.4 cm no ponto Joinville - Rio Cachoeira. Manter monitoramento.
+- [attention] Atenção: chuva acumulada em 25.5 mm/h no ponto Florianópolis - Itacorubi. Manter monitoramento.
+- [alert] Alerta: nível de água em 123.7 cm no ponto Blumenau - Ribeirão Fortaleza. Risco de alagamento.
+- [alert] Alerta: chuva acumulada em 40.4 mm/h no ponto Joinville - Rio Cachoeira. Risco de alagamento.
+- [critical] Crítico: nível de água em 166.1 cm no ponto Florianópolis - Itacorubi. Evite a área e acione resposta.
+- [critical] Crítico: chuva acumulada em 65.1 mm/h no ponto Blumenau - Ribeirão Fortaleza. Evite a área e acione resposta.
