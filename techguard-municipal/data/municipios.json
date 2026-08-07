@@ -40,8 +40,8 @@
     },
     {
       "id": "nowcasting",
-      "name": "U-RNN simplificado",
-      "role": "Previsão demonstrativa de profundidade de inundação",
+      "name": "Nowcasting demonstrativo",
+      "role": "Saída em cache de profundidade de inundação inspirada no experimento U-RNN",
       "url": "../urban-flood"
     }
   ],
@@ -108,11 +108,12 @@
           "vegetation_percent": 39.0,
           "water_percent": 4.0
         },
-        "nowcasting": {
+        "nowcasting_fallback": {
           "generated_at": "2026-08-05T18:25:00-03:00",
           "horizon_minutes": 30,
           "max_depth_m": 0.32,
-          "confidence_percent": 84.0
+          "confidence_percent": 84.0,
+          "note": "Valor de contingência. Só é usado quando o Mini U-RNN não pode ser executado (PyTorch ausente ou checkpoint faltando). Em operação normal a profundidade vem da inferência ao vivo em app/nowcasting.py."
         }
       }
     },
@@ -178,11 +179,12 @@
           "vegetation_percent": 28.0,
           "water_percent": 3.0
         },
-        "nowcasting": {
+        "nowcasting_fallback": {
           "generated_at": "2026-08-05T18:25:00-03:00",
           "horizon_minutes": 45,
           "max_depth_m": 0.18,
-          "confidence_percent": 78.0
+          "confidence_percent": 78.0,
+          "note": "Valor de contingência. Só é usado quando o Mini U-RNN não pode ser executado (PyTorch ausente ou checkpoint faltando). Em operação normal a profundidade vem da inferência ao vivo em app/nowcasting.py."
         }
       }
     },
@@ -248,11 +250,12 @@
           "vegetation_percent": 34.0,
           "water_percent": 8.0
         },
-        "nowcasting": {
+        "nowcasting_fallback": {
           "generated_at": "2026-08-05T18:25:00-03:00",
           "horizon_minutes": 60,
           "max_depth_m": 0.08,
-          "confidence_percent": 72.0
+          "confidence_percent": 72.0,
+          "note": "Valor de contingência. Só é usado quando o Mini U-RNN não pode ser executado (PyTorch ausente ou checkpoint faltando). Em operação normal a profundidade vem da inferência ao vivo em app/nowcasting.py."
         }
       }
     }

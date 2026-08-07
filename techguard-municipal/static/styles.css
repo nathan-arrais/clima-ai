@@ -251,8 +251,12 @@ button {
   grid-area: summary;
 }
 
+/* A coluna lateral é bem mais alta que a esquerda e, por atravessar as três linhas do
+   grid, esticaria a linha de detalhes. Sem `align-self: start` os cards de alerta e
+   pipeline herdam essa altura e ficam com um vazio grande embaixo. */
 .details {
   grid-area: details;
+  align-self: start;
 }
 
 .evidence-section {
@@ -392,6 +396,11 @@ button {
 .source-card-live {
   border-left-color: var(--cyan);
   background: rgba(114, 245, 255, 0.08);
+}
+
+.source-card-model {
+  border-left-color: var(--violet);
+  background: rgba(167, 139, 250, 0.09);
 }
 
 .source-card strong {
@@ -610,9 +619,12 @@ button {
   color: #ffffff;
 }
 
+/* Os 8 indicadores ficam na coluna central, que é estreita em telas de notebook.
+   Fixar 8 colunas espremia cada célula em ~80px e quebrava "Crítico" no meio; com
+   auto-fit eles reflui para 2 linhas quando não cabem em uma. */
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(114px, 1fr));
   gap: 10px;
 }
 
@@ -683,6 +695,9 @@ button {
   font-size: 0.78rem;
   font-weight: 800;
   text-transform: uppercase;
+  /* O card tem overflow: hidden; sem isso, rótulos longos como "PROFUNDIDADE" são
+     cortados em vez de quebrar quando a célula fica estreita. */
+  overflow-wrap: anywhere;
 }
 
 .ai-panel,
@@ -794,6 +809,76 @@ button {
   font-weight: 900;
 }
 
+.model-origin {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.ai-fallback-notice {
+  margin: 0 0 12px;
+  border: 1px solid rgba(255, 176, 32, 0.32);
+  border-left: 4px solid var(--amber);
+  border-radius: 8px;
+  background: rgba(255, 176, 32, 0.09);
+  color: var(--soft);
+  padding: 10px 12px;
+  font-size: 0.79rem;
+  line-height: 1.45;
+}
+
+.nowcast-map {
+  margin: 0 0 14px;
+}
+
+/* A grade é quadrada, então largura total viraria um quadrado enorme quando o painel
+   ocupa a linha inteira (tablet e telas médias). O teto mantém a proporção e centraliza. */
+.nowcast-map img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 340px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  image-rendering: auto;
+}
+
+.nowcast-map figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.nowcast-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.nowcast-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.nowcast-legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
 .mobile-panel {
   background: rgba(11, 23, 29, 0.92);
 }
@@ -836,6 +921,7 @@ button {
 .details {
   display: grid;
   grid-template-columns: minmax(0, 1.18fr) minmax(320px, 0.82fr);
+  align-items: start;
   gap: 16px;
 }
 
@@ -850,7 +936,15 @@ button {
   color: var(--ink);
   font-weight: 900;
   font-size: 0.74rem;
-  white-space: nowrap;
+}
+
+/* Dentro da tabela o badge precisa quebrar: rótulos longos como "Modelo executado no
+   servidor" transbordavam a coluna de origem e invadiam a coluna de detalhe. */
+td .origin-badge {
+  max-width: 100%;
+  border-radius: 8px;
+  text-align: left;
+  line-height: 1.25;
 }
 
 .origin-simulated {
@@ -998,18 +1092,21 @@ button {
   gap: 16px;
 }
 
+/* Sem altura máxima: a tabela tem poucas linhas e um scroll aninhado dentro de uma
+   página que já rola é pior do que deixar a seção crescer. O `overflow-x` fica só como
+   rede de segurança para telas muito estreitas. */
 .evidence-table-wrap {
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
-  max-height: 560px;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 980px;
+  min-width: 680px;
   background: rgba(8, 18, 24, 0.98);
+  table-layout: fixed;
 }
 
 th,
@@ -1019,6 +1116,23 @@ td {
   text-align: left;
   vertical-align: top;
   font-size: 0.88rem;
+  overflow-wrap: break-word;
+}
+
+/* Larguras proporcionais: o detalhe é o texto longo e fica com a maior fatia; origem
+   precisa de folga porque abriga o badge "Modelo executado no servidor". */
+th:nth-child(1), td:nth-child(1) { width: 16%; }
+th:nth-child(2), td:nth-child(2) { width: 14%; }
+th:nth-child(3), td:nth-child(3) { width: 12%; }
+th:nth-child(4), td:nth-child(4) { width: 11%; }
+th:nth-child(5), td:nth-child(5) { width: 18%; }
+th:nth-child(6), td:nth-child(6) { width: 29%; }
+
+/* O min-width de 92px do badge de risco estourava a coluna e encostava no badge de
+   origem da coluna seguinte. Dentro da tabela ele acompanha a largura disponível. */
+td .risk-badge {
+  min-width: 0;
+  width: 100%;
 }
 
 th {
@@ -1314,9 +1428,12 @@ tr:last-child td {
     grid-template-columns: minmax(0, 1fr) minmax(300px, 0.72fr);
   }
 
-  .summary-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Empilha o painel de origem abaixo da tabela: a 1024px as duas colunas deixavam a
+     tabela com menos que sua largura mínima e reintroduziam o scroll horizontal. */
+  .evidence-layout {
+    grid-template-columns: 1fr;
   }
+
 }
 
 @media (max-width: 960px) {
@@ -1359,7 +1476,6 @@ tr:last-child td {
     justify-content: flex-start;
   }
 
-  .summary-grid,
   .alert-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1397,7 +1513,8 @@ tr:last-child td {
     min-height: 560px;
   }
 
-  .summary-grid,
+  /* .summary-grid fica de fora: o auto-fit já reflui sozinho até a coluna única,
+     sem o salto de 4 colunas para 1 no limite do breakpoint. */
   .alert-grid,
   .ai-grid,
   .city-metrics {

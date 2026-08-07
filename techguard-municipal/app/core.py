@@ -8,6 +8,7 @@ import sys
 from typing import Any
 
 from .data_loader import load_json, load_jsonl, load_text_if_exists
+from .nowcasting import NowcastUnavailable, model_status, public_view, run_nowcast
 from .settings import INTEGRACAO_OUTPUTS, INTEGRACAO_SRC, URBAN_FLOOD_OUTPUTS
 
 
@@ -43,6 +44,7 @@ def build_state() -> dict[str, Any]:
         for municipality in dataset["municipalities"]
     ]
     global_risk = risco_maximo([municipality["risk_level"] for municipality in municipalities])
+    nowcasting_status = model_status()
 
     return {
         "generated_at": dataset["generated_at"],
@@ -57,10 +59,18 @@ def build_state() -> dict[str, Any]:
             "processed_readings": len(processed_payloads),
             "sensor_errors": len(sensor_errors),
         },
+        "nowcasting_status": nowcasting_status,
         "data_status": {
             "is_realtime": False,
             "label": "Dados demonstrativos",
             "description": "Sensores simulados em JSONL local e bases oficiais representadas por cache local; sem ingestão em tempo real.",
+            "nowcasting_label": "Mini U-RNN executado no servidor",
+            "nowcasting_description": (
+                "A camada de nowcasting não é um valor em cache: o Mini U-RNN (ConvGRU) é carregado em "
+                "PyTorch e executado em CPU a cada requisição, forçado pela chuva observada de cada "
+                "município. O modelo foi treinado no UrbanFlood24 e não é uma modelagem hidráulica "
+                "calibrada para os municípios de Santa Catarina."
+            ),
             "map_label": "Sentinel-2 limpo recente",
             "map_description": "O mapa operacional busca cenas Sentinel-2 L2A recentes, estima nuvem local no recorte municipal e calcula RGB/NDVI/NDWI/MNDWI/NDBI com bandas multiespectrais reais.",
             "spectral_index_description": "Índices calculados com bandas reais Sentinel-2 L2A. Não é tempo real: a aplicação prioriza uma cena recente com menor nuvem local e mostra a data usada.",
@@ -90,6 +100,7 @@ def build_evidence_index() -> dict[str, Any]:
             "log": str(INTEGRACAO_OUTPUTS / "execucao.log"),
         },
         "nowcasting_metrics": nowcasting_metrics,
+        "nowcasting_model": _nowcasting_model_index(),
         "spectral_source": {
             "provider": "Element84 Earth Search",
             "collection": "sentinel-2-l2a",
@@ -161,7 +172,13 @@ def _build_municipality_state(
         if payload.get("municipality_slug") == slug
         or payload.get("device_id") == item["monitoring_point"]["device_id"]
     ]
-    external_evidence = _build_external_evidence(item)
+    # As leituras precisam estar disponíveis antes do nowcasting: a chuva do sensor entra
+    # no forçamento do modelo.
+    item["sensors"] = sensor_payloads
+    nowcast = _resolve_nowcast(item)
+    item["nowcasting"] = nowcast
+
+    external_evidence = _build_external_evidence(item, nowcast)
     sensor_evidence = _build_sensor_evidence(sensor_payloads)
     all_evidence = sensor_evidence + external_evidence
     risk = risco_maximo([evidence["risk_level"] for evidence in all_evidence])
@@ -169,7 +186,6 @@ def _build_municipality_state(
     horizon_minutes = int(item["scenario"]["horizon_minutes"])
     expires_at = effective_at + timedelta(minutes=horizon_minutes)
 
-    item["sensors"] = sensor_payloads
     item["sensor_errors"] = [
         error for error in sensor_errors if error.get("payload", {}).get("municipality_slug") == slug
     ]
@@ -181,6 +197,48 @@ def _build_municipality_state(
     item["alert"] = _build_alert(item, risk, all_evidence, effective_at, expires_at)
     item["pipeline_steps"] = _build_pipeline_steps(item, sensor_payloads, all_evidence)
     return item
+
+
+def _nowcasting_model_index() -> dict[str, Any]:
+    """Material de auditoria do modelo: pesos, treino, métricas e limitações declaradas."""
+    status = model_status()
+    status["risk_thresholds_m"] = {"attention": 0.05, "alert": 0.12, "critical": 0.25}
+    status["threshold_rationale"] = (
+        "Faixas de lâmina d'água usuais em inundação urbana: 0,05 m marca o início do alagamento, "
+        "0,12 m já oferece risco a pedestres e 0,25 m compromete a circulação de veículos."
+    )
+    status["limitations"] = [
+        "Treinado no UrbanFlood24, uma bacia urbana de escala sub-quilométrica, e aplicado a recortes "
+        "municipais de alguns quilômetros em Santa Catarina.",
+        "Apenas Blumenau possui DEM e HAND próprios no repositório; Joinville e Florianópolis usam a "
+        "bacia location1 como catchment proxy.",
+        "A profundidade descreve a resposta de um catchment urbano à chuva observada no município, não "
+        "uma modelagem hidráulica calibrada para aquele município.",
+        "A confiança exibida é um índice operacional heurístico e auditável, não uma probabilidade calibrada.",
+    ]
+    return status
+
+
+def _resolve_nowcast(municipality: dict[str, Any]) -> dict[str, Any]:
+    """Executa o Mini U-RNN para o município ou declara o uso do valor de contingência.
+
+    O caminho de contingência existe para que a POC ainda abra em máquinas sem PyTorch. Ele
+    nunca é apresentado como saída de modelo: `is_live_model` fica `False` e a interface
+    rotula a origem de forma explícita.
+    """
+    try:
+        return public_view(run_nowcast(municipality))
+    except NowcastUnavailable as exc:
+        fallback = deepcopy(municipality["official_cache"].get("nowcasting_fallback", {}))
+        return {
+            "is_live_model": False,
+            "unavailable_reason": str(exc),
+            "horizon_minutes": fallback.get("horizon_minutes", municipality["scenario"]["horizon_minutes"]),
+            "max_depth_m": fallback.get("max_depth_m", 0.0),
+            "confidence_percent": fallback.get("confidence_percent", 0.0),
+            "generated_at": fallback.get("generated_at"),
+            "fallback": fallback,
+        }
 
 
 def _build_sensor_evidence(sensor_payloads: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -206,7 +264,7 @@ def _build_sensor_evidence(sensor_payloads: list[dict[str, Any]]) -> list[dict[s
     return evidence
 
 
-def _build_external_evidence(municipality: dict[str, Any]) -> list[dict[str, Any]]:
+def _build_external_evidence(municipality: dict[str, Any], nowcast: dict[str, Any]) -> list[dict[str, Any]]:
     cache = municipality["official_cache"]
     evidence = []
 
@@ -289,23 +347,60 @@ def _build_external_evidence(municipality: dict[str, Any]) -> list[dict[str, Any
         )
     )
 
-    nowcasting = cache["nowcasting"]
-    nowcasting_risk = _threshold_risk(float(nowcasting["max_depth_m"]), {"attention": 0.05, "alert": 0.12, "critical": 0.25})
-    evidence.append(
-        _evidence(
-            "nowcasting",
-            "U-RNN simplificado",
-            "Profundidade prevista",
-            f"{_format_number(nowcasting['max_depth_m'])} m",
-            nowcasting_risk,
-            f"Horizonte de {nowcasting['horizon_minutes']} min com confiança operacional de {_format_number(nowcasting['confidence_percent'])}%.",
-            nowcasting["generated_at"],
-            "Modelo demonstrativo",
-            "Saída local do nowcasting simplificado; não é previsão operacional em tempo real.",
-        )
-    )
+    evidence.append(_build_nowcasting_evidence(municipality, nowcast))
 
     return evidence
+
+
+def _build_nowcasting_evidence(municipality: dict[str, Any], nowcast: dict[str, Any]) -> dict[str, str]:
+    """Evidência de nowcasting, com origem distinta para modelo vivo e contingência.
+
+    Os limiares de profundidade não mudaram com a entrada do modelo: 0,05 m, 0,12 m e
+    0,25 m continuam sendo as faixas de lâmina d'água que separam atenção, alerta e
+    crítico. O que mudou foi a origem do número.
+    """
+    depth = float(nowcast["max_depth_m"])
+    risk = _threshold_risk(depth, {"attention": 0.05, "alert": 0.12, "critical": 0.25})
+    timestamp = nowcast.get("generated_at") or municipality["scenario"]["effective_at"]
+
+    if not nowcast.get("is_live_model"):
+        return _evidence(
+            "nowcasting",
+            "Nowcasting (contingência)",
+            "Profundidade prevista",
+            f"{_format_depth(depth)} m",
+            risk,
+            f"Modelo indisponível neste ambiente: {nowcast.get('unavailable_reason', 'motivo não informado')}",
+            timestamp,
+            "Valor de contingência",
+            "O Mini U-RNN não pôde ser executado; este valor vem do arquivo local de contingência e não é saída de modelo.",
+        )
+
+    model = nowcast["model"]
+    static_maps = nowcast["static_maps"]
+    forcing = nowcast["forcing"]
+    item = _evidence(
+        "nowcasting",
+        "Nowcasting U-RNN (ConvGRU)",
+        "Profundidade prevista",
+        f"{_format_depth(depth)} m",
+        risk,
+        (
+            f"{model['rollout_steps']} passos de {forcing['step_minutes']} min forçados por "
+            f"{_format_number(forcing['total_rain_mm'])} mm de chuva, em {_format_number(model['inference_ms'])} ms. "
+            f"Área alagada: {_format_number(nowcast['flooded_area_percent'])}%. "
+            f"Mapas: {static_maps['origin_label'].lower()}."
+        ),
+        timestamp,
+        "Modelo executado no servidor",
+        (
+            f"Rede recorrente convolucional com {model['parameters']} parâmetros, treinada no UrbanFlood24 "
+            f"e executada ao vivo em CPU a cada requisição. Não é uma modelagem hidráulica calibrada para o município."
+        ),
+    )
+    item["origin_type"] = "live_model"
+    item["quality"] = "inferência ao vivo"
+    return item
 
 
 def _build_kpis(municipality: dict[str, Any], sensors: list[dict[str, Any]], evidence: list[dict[str, Any]]) -> dict[str, Any]:
@@ -381,6 +476,20 @@ def _build_pipeline_steps(
     evidence: list[dict[str, Any]],
 ) -> list[dict[str, str]]:
     source_names = _evidence_source_names(evidence)
+    nowcast = municipality["nowcasting"]
+    if nowcast.get("is_live_model"):
+        model = nowcast["model"]
+        nowcasting_description = (
+            f"{model['name']} carregado em PyTorch e executado em CPU: {model['rollout_steps']} passos "
+            f"de {nowcast['forcing']['step_minutes']} min forçados pela chuva observada, "
+            f"resultando em {_format_depth(nowcast['max_depth_m'])} m de lâmina prevista "
+            f"em {_format_number(model['inference_ms'])} ms."
+        )
+    else:
+        nowcasting_description = (
+            "Mini U-RNN indisponível neste ambiente; a profundidade veio do valor local de contingência."
+        )
+
     return [
         {
             "title": "Entrada",
@@ -393,6 +502,10 @@ def _build_pipeline_steps(
         {
             "title": "Enriquecimento",
             "description": f"{len(source_names)} fontes combinadas: {_format_list_pt_br(source_names)}.",
+        },
+        {
+            "title": "Nowcasting",
+            "description": nowcasting_description,
         },
         {
             "title": "Classificação",
@@ -498,6 +611,15 @@ def _sensor_label(payload: dict[str, Any]) -> str:
         "umidade_solo": "Umidade do solo",
     }
     return labels.get(str(payload["sensor_type"]), str(payload["sensor_type"]).replace("_", " ").title())
+
+
+def _format_depth(value: float) -> str:
+    """Profundidade com duas casas.
+
+    Os limiares de risco ficam em 0,05 m, 0,12 m e 0,25 m. Uma casa decimal esconderia de
+    que lado do limiar o valor está: 0,13 m viraria "0,1 m" e pareceria abaixo de 0,12 m.
+    """
+    return f"{float(value):.2f}".replace(".", ",")
 
 
 def _format_number(value: Any) -> str:

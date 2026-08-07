@@ -34,6 +34,9 @@ const i18n = {
     "data.demo.description": "Sensores simulados em JSONL local e bases oficiais representadas por cache local; sem ingestão em tempo real.",
     "data.sentinel.label": "Sentinel-2 limpo recente",
     "data.sentinel.description": "Índices calculados com bandas reais Sentinel-2 L2A. Não é tempo real: a aplicação prioriza uma cena recente com menor nuvem local e mostra a data usada.",
+    "data.model.label": "Mini U-RNN executado no servidor",
+    "data.model.description": "A camada de nowcasting não é um valor em cache: o Mini U-RNN (ConvGRU) é carregado em PyTorch e executado em CPU a cada requisição, forçado pela chuva observada do município.",
+    "data.model.unavailable": "Modelo indisponível",
     "map.title": "Mapa operacional",
     "map.defaultCaption": "Três cenários municipais monitorados",
     "map.layers": "Camadas e índices do mapa operacional",
@@ -49,19 +52,29 @@ const i18n = {
     "map.sceneFallback": "Cena Sentinel-2",
     "selection.clearestRecent": "Cena menos nublada recente",
     "selection.latest": "Cena mais recente disponível",
-    "ai.title": "Motor de IA",
+    "ai.title": "Nowcasting U‑RNN",
     "ai.statusDefault": "Nowcasting",
     "ai.operationalSignal": "Sinal operacional",
-    "ai.confidence": "Confiança do modelo",
-    "ai.depth": "Profundidade",
+    "ai.confidence": "Confiança operacional",
+    "ai.depth": "Profundidade prevista",
     "ai.horizon": "Horizonte",
     "ai.rain24h": "Chuva 24 h",
     "ai.trend": "Tendência",
+    "ai.mapAlt": "Mapa de profundidade previsto pelo Mini U-RNN para {city}",
+    "ai.mapCaption": "Lâmina d'água prevista na grade 128 x 128",
+    "ai.floodedArea": "Área alagada",
+    "ai.totalRain": "Chuva no forçamento",
+    "ai.staticMaps": "Mapas estáticos",
+    "ai.inference": "Inferência",
+    "ai.liveBadge": "modelo ao vivo",
+    "ai.fallbackBadge": "contingência",
+    "ai.fallbackNotice": "O Mini U-RNN não pôde ser executado neste ambiente. Os valores abaixo vêm do arquivo local de contingência e não são saída de modelo.",
+    "ai.legendTitle": "Profundidade (m)",
     "mobile.title": "Alerta móvel",
     "mobile.status": "Interface simulada",
     "summary.risk": "Sinal de risco",
-    "summary.depth": "Profundidade IA",
-    "summary.confidence": "Confiança IA",
+    "summary.depth": "Profundidade",
+    "summary.confidence": "Confiança do modelo",
     "summary.rain1h": "Chuva 1 h",
     "summary.river": "Nível hídrico",
     "summary.sensors": "Sensores online",
@@ -105,8 +118,8 @@ const i18n = {
     "assistant.title": "Assistente climático",
     "assistant.close": "Fechar assistente",
     "assistant.context": "Município atual: {city} · {risk} · {minutes} min",
-    "assistant.welcome": "Sou o assistente do TechGuard Climate AI. Posso explicar o risco do município selecionado, a origem dos dados, os índices Sentinel-2 e as métricas do motor de IA.",
-    "assistant.loading": "Analisando métricas, evidências e bases do painel...",
+    "assistant.welcome": "Sou o assistente do TechGuard Climate AI. Posso explicar o risco do município selecionado, a origem dos dados, os índices Sentinel-2 e o nowcasting gerado pelo Mini U-RNN.",
+    "assistant.loading": "Analisando evidências, fontes e bases do painel...",
     "assistant.suggestions": "Perguntas rápidas",
     "assistant.suggestion.risk": "Risco atual",
     "assistant.suggestion.sources": "Bases e origem",
@@ -114,7 +127,7 @@ const i18n = {
     "assistant.question.risk": "Explique o risco atual de {cidade}.",
     "assistant.question.sources": "Quais dados são simulados e quais bases alimentam a aplicação?",
     "assistant.question.indices": "Como interpretar RGB, NDVI, NDWI, MNDWI e NDBI neste painel?",
-    "assistant.placeholder": "Pergunte sobre métricas, risco ou bases...",
+    "assistant.placeholder": "Pergunte sobre risco, fontes ou índices...",
     "assistant.inputLabel": "Mensagem para o assistente",
     "assistant.send": "Enviar",
     "error.state": "Falha ao carregar estado da aplicação.",
@@ -138,6 +151,9 @@ const i18n = {
     "data.demo.description": "Simulated sensors in local JSONL and official sources represented by local cache; no real-time ingestion.",
     "data.sentinel.label": "Recent clean Sentinel-2",
     "data.sentinel.description": "Indices calculated with real Sentinel-2 L2A bands. This is not real time: the app prioritizes a recent scene with lower local cloud cover and shows the date used.",
+    "data.model.label": "Mini U-RNN running on the server",
+    "data.model.description": "The nowcasting layer is not a cached value: the Mini U-RNN (ConvGRU) is loaded in PyTorch and run on CPU for every request, forced by the rainfall observed in the municipality.",
+    "data.model.unavailable": "Model unavailable",
     "map.title": "Operational map",
     "map.defaultCaption": "Three monitored municipal scenarios",
     "map.layers": "Operational map layers and indices",
@@ -153,19 +169,29 @@ const i18n = {
     "map.sceneFallback": "Sentinel-2 scene",
     "selection.clearestRecent": "Recent least-cloudy scene",
     "selection.latest": "Latest available scene",
-    "ai.title": "AI engine",
+    "ai.title": "U‑RNN nowcasting",
     "ai.statusDefault": "Nowcasting",
+    "ai.mapAlt": "Flood depth map predicted by the Mini U-RNN for {city}",
+    "ai.mapCaption": "Predicted water depth on the 128 x 128 grid",
+    "ai.floodedArea": "Flooded area",
+    "ai.totalRain": "Forcing rainfall",
+    "ai.staticMaps": "Static maps",
+    "ai.inference": "Inference",
+    "ai.liveBadge": "live model",
+    "ai.fallbackBadge": "contingency",
+    "ai.fallbackNotice": "The Mini U-RNN could not run in this environment. The values below come from the local contingency file and are not model output.",
+    "ai.legendTitle": "Depth (m)",
     "ai.operationalSignal": "Operational signal",
-    "ai.confidence": "Model confidence",
-    "ai.depth": "Depth",
+    "ai.confidence": "Operational confidence",
+    "ai.depth": "Forecast depth",
     "ai.horizon": "Horizon",
     "ai.rain24h": "24 h rain",
     "ai.trend": "Trend",
     "mobile.title": "Mobile alert",
     "mobile.status": "Simulated interface",
     "summary.risk": "Risk signal",
-    "summary.depth": "AI depth",
-    "summary.confidence": "AI confidence",
+    "summary.depth": "Depth",
+    "summary.confidence": "Model confidence",
     "summary.rain1h": "1 h rain",
     "summary.river": "Water level",
     "summary.sensors": "Online sensors",
@@ -209,8 +235,8 @@ const i18n = {
     "assistant.title": "Climate assistant",
     "assistant.close": "Close assistant",
     "assistant.context": "Current municipality: {city} · {risk} · {minutes} min",
-    "assistant.welcome": "I am the TechGuard Climate AI assistant. I can explain the selected municipality risk, data origins, Sentinel-2 indices and AI engine metrics.",
-    "assistant.loading": "Analyzing metrics, evidence and dashboard sources...",
+    "assistant.welcome": "I am the TechGuard Climate AI assistant. I can explain the selected municipality risk, data origins, Sentinel-2 indices and the nowcasting produced by the Mini U-RNN.",
+    "assistant.loading": "Analyzing evidence, sources and dashboard data...",
     "assistant.suggestions": "Quick questions",
     "assistant.suggestion.risk": "Current risk",
     "assistant.suggestion.sources": "Sources and origin",
@@ -218,7 +244,7 @@ const i18n = {
     "assistant.question.risk": "Explain the current risk for {cidade}.",
     "assistant.question.sources": "Which data is simulated and which sources feed the application?",
     "assistant.question.indices": "How should RGB, NDVI, NDWI, MNDWI and NDBI be interpreted in this dashboard?",
-    "assistant.placeholder": "Ask about metrics, risk or sources...",
+    "assistant.placeholder": "Ask about risk, sources or indices...",
     "assistant.inputLabel": "Message for the assistant",
     "assistant.send": "Send",
     "error.state": "Failed to load application state.",
@@ -248,6 +274,15 @@ const formatNumber = (value, suffix = "") => {
   return `${String(value)}${suffix}`;
 };
 
+// A profundidade prevista precisa de duas casas: os limiares de risco ficam em 0,05 m,
+// 0,12 m e 0,25 m, e arredondar para uma casa esconderia de que lado do limiar o valor está.
+const formatDepth = (value) => {
+  if (typeof value !== "number") return formatNumber(value, " m");
+  return `${value.toLocaleString(languageMap[currentLanguage], { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`;
+};
+
+const formatCount = (value) => Number(value).toLocaleString(languageMap[currentLanguage]);
+
 const byId = (id) => document.getElementById(id);
 
 const escapeHtml = (value) => String(value)
@@ -275,7 +310,8 @@ const originLabels = {
   en: {
     simulated: "Simulated",
     cached_official: "Official source in cache",
-    derived_model: "Demonstration model"
+    derived_model: "Demonstration model",
+    live_model: "Model running on the server"
   }
 };
 
@@ -287,7 +323,7 @@ const sourceNames = {
     ibge: "IBGE",
     sgb: "SGB/CPRM",
     mapbiomas: "MapBiomas",
-    nowcasting: "Simplified U-RNN"
+    nowcasting: "U-RNN nowcasting (ConvGRU)"
   }
 };
 
@@ -574,8 +610,16 @@ function localizedEvidenceDetail(item, city) {
       return `Official susceptibility class stored locally for the POC: ${localizeValue(cache.sgb.dominant_class)}.`;
     case "mapbiomas":
       return `Vegetation: ${formatNumber(cache.mapbiomas.vegetation_percent, "%")}. Water: ${formatNumber(cache.mapbiomas.water_percent, "%")}.`;
-    case "nowcasting":
-      return `Horizon of ${cache.nowcasting.horizon_minutes} min with ${formatNumber(cache.nowcasting.confidence_percent, "%")} operational confidence.`;
+    case "nowcasting": {
+      const nowcasting = city.nowcasting;
+      if (!nowcasting.is_live_model) {
+        return `Mini U-RNN unavailable in this environment: ${nowcasting.unavailable_reason || "reason not reported"}`;
+      }
+      return `${nowcasting.model.rollout_steps} steps of ${nowcasting.forcing.step_minutes} min forced by `
+        + `${formatNumber(nowcasting.forcing.total_rain_mm)} mm of rainfall, in ${formatNumber(nowcasting.model.inference_ms)} ms. `
+        + `Flooded area: ${formatNumber(nowcasting.flooded_area_percent, "%")}. `
+        + `Maps: ${nowcasting.static_maps.uses_local_rasters ? "municipal DEM and HAND" : "UrbanFlood24 proxy catchment"}.`;
+    }
     default:
       return item.detail;
   }
@@ -586,7 +630,8 @@ function localizedOriginDetail(type, fallback) {
   return {
     simulated: "Local JSONL reading generated for software-only demonstration.",
     cached_official: "Local sample modeled from official sources/cache; not queried in real time.",
-    derived_model: "Local simplified nowcasting output; not an operational real-time forecast."
+    derived_model: "Local simplified nowcasting output; not an operational real-time forecast.",
+    live_model: "Recurrent convolutional network loaded in PyTorch and run live on CPU for every request. Not a hydraulic model calibrated for this municipality."
   }[type] || fallback;
 }
 
@@ -622,11 +667,27 @@ function getSelectedMunicipality() {
 }
 
 function renderDataDisclosure() {
+  const status = appState.nowcasting_status || {};
+  const modelCard = status.available
+    ? `
+    <div class="source-card source-card-model">
+      <strong>${escapeHtml(t("data.model.label"))}</strong>
+      <p>${escapeHtml(t("data.model.description"))}</p>
+    </div>
+  `
+    : `
+    <div class="source-card source-card-demo">
+      <strong>${escapeHtml(t("data.model.unavailable"))}</strong>
+      <p>${escapeHtml(status.reason || t("ai.fallbackNotice"))}</p>
+    </div>
+  `;
+
   byId("data-disclosure").innerHTML = `
     <div class="source-card source-card-demo">
       <strong>${escapeHtml(t("data.demo.label"))}</strong>
       <p>${escapeHtml(t("data.demo.description"))}</p>
     </div>
+    ${modelCard}
     <div class="source-card source-card-live">
       <strong>${escapeHtml(t("data.sentinel.label"))}</strong>
       <p>${escapeHtml(t("data.sentinel.description"))}</p>
@@ -647,7 +708,7 @@ function renderCitySwitcher() {
       <span class="city-risk">${escapeHtml(localizeArea(city))}</span>
       <span class="city-metrics">
         <span><strong>${formatNumber(city.kpis.rain_1h_mm)}</strong> mm 1h</span>
-        <span><strong>${formatNumber(city.official_cache.nowcasting.confidence_percent, "%")}</strong> ${currentLanguage === "en" ? "AI" : "IA"}</span>
+        <span><strong>${formatDepth(city.nowcasting.max_depth_m)}</strong> U-RNN</span>
       </span>
     </button>
   `).join("");
@@ -662,10 +723,10 @@ function renderCitySwitcher() {
 
 function renderSummary(city) {
   const kpis = city.kpis;
-  const nowcasting = city.official_cache.nowcasting;
+  const nowcasting = city.nowcasting;
   const metrics = [
     { key: "risk", label: t("summary.risk"), value: localizeRisk(city.risk_level, city.risk_label) },
-    { key: "depth", label: t("summary.depth"), value: formatNumber(nowcasting.max_depth_m, " m") },
+    { key: "depth", label: t("summary.depth"), value: formatDepth(nowcasting.max_depth_m) },
     { key: "confidence", label: t("summary.confidence"), value: formatNumber(nowcasting.confidence_percent, "%") },
     { key: "rain1h", label: t("summary.rain1h"), value: formatNumber(kpis.rain_1h_mm, " mm") },
     { key: "river", label: t("summary.river"), value: formatNumber(kpis.river_level_m, " m") },
@@ -683,11 +744,28 @@ function renderSummary(city) {
 }
 
 function renderAIInsight(city) {
-  const nowcasting = city.official_cache.nowcasting;
+  const nowcasting = city.nowcasting;
   const cache = city.official_cache;
+  const live = Boolean(nowcasting.is_live_model);
   const confidence = Math.max(0, Math.min(100, Number(nowcasting.confidence_percent) || 0));
-  byId("ai-status").textContent = `${city.name} · ${localizeRisk(city.risk_level, city.risk_label)}`;
+  const badge = live ? t("ai.liveBadge") : t("ai.fallbackBadge");
+  byId("ai-status").textContent = `${city.name} · ${badge}`;
+
+  const notice = live ? "" : `
+    <p class="ai-fallback-notice">${escapeHtml(t("ai.fallbackNotice"))}</p>
+  `;
+
+  const detail = live ? `
+    <div><span>${escapeHtml(t("ai.floodedArea"))}</span><strong>${formatNumber(nowcasting.flooded_area_percent, "%")}</strong></div>
+    <div><span>${escapeHtml(t("ai.totalRain"))}</span><strong>${formatNumber(nowcasting.forcing.total_rain_mm, " mm")}</strong></div>
+  ` : `
+    <div><span>${escapeHtml(t("ai.rain24h"))}</span><strong>${formatNumber(cache.cemaden.rain_24h_mm, " mm")}</strong></div>
+    <div><span>${escapeHtml(t("ai.trend"))}</span><strong>${escapeHtml(localizeTrend(cache.ana.trend))}</strong></div>
+  `;
+
   byId("ai-panel").innerHTML = `
+    ${notice}
+    ${live ? renderNowcastMap(city, nowcasting) : ""}
     <div class="ai-score">
       <span>${escapeHtml(t("ai.operationalSignal"))}</span>
       <strong>${escapeHtml(localizeRisk(city.risk_level, city.risk_label))}</strong>
@@ -702,16 +780,51 @@ function renderAIInsight(city) {
       </div>
     </div>
     <div class="ai-grid">
-      <div><span>${escapeHtml(t("ai.depth"))}</span><strong>${formatNumber(nowcasting.max_depth_m, " m")}</strong></div>
+      <div><span>${escapeHtml(t("ai.depth"))}</span><strong>${formatDepth(nowcasting.max_depth_m)}</strong></div>
       <div><span>${escapeHtml(t("ai.horizon"))}</span><strong>${nowcasting.horizon_minutes} min</strong></div>
-      <div><span>${escapeHtml(t("ai.rain24h"))}</span><strong>${formatNumber(cache.cemaden.rain_24h_mm, " mm")}</strong></div>
-      <div><span>${escapeHtml(t("ai.trend"))}</span><strong>${escapeHtml(localizeTrend(cache.ana.trend))}</strong></div>
+      ${detail}
     </div>
+    ${live ? renderModelBadge(nowcasting) : ""}
+  `;
+}
+
+function renderNowcastMap(city, nowcasting) {
+  const source = `/api/nowcasting-image?municipio=${encodeURIComponent(city.slug)}&width=512&height=512`;
+  const legend = [
+    { color: "#badef0", label: "0,05" },
+    { color: "#62b3de", label: "0,12" },
+    { color: "#256ebd", label: "0,25" },
+    { color: "#1a3e94", label: "0,50" }
+  ];
+  return `
+    <figure class="nowcast-map">
+      <img src="${source}" alt="${escapeHtml(t("ai.mapAlt", { city: city.name }))}" loading="lazy">
+      <figcaption>
+        <span>${escapeHtml(t("ai.mapCaption"))}</span>
+        <span class="nowcast-legend" aria-label="${escapeHtml(t("ai.legendTitle"))}">
+          ${legend.map((item) => `
+            <span><i style="background:${item.color}"></i>${item.label}</span>
+          `).join("")}
+        </span>
+      </figcaption>
+    </figure>
+  `;
+}
+
+function renderModelBadge(nowcasting) {
+  const model = nowcasting.model;
+  const staticMaps = nowcasting.static_maps;
+  const origin = currentLanguage === "en"
+    ? (staticMaps.uses_local_rasters ? "Municipal DEM and HAND" : "UrbanFlood24 proxy catchment")
+    : staticMaps.origin_label;
+  return `
     <div class="model-stack">
-      <span>U-RNN</span>
-      <span>Sentinel-2</span>
-      <span>CAP</span>
+      <span>${escapeHtml(model.name)}</span>
+      <span>ConvGRU</span>
+      <span>${formatCount(model.parameters)} ${currentLanguage === "en" ? "params" : "parâmetros"}</span>
+      <span>${escapeHtml(t("ai.inference"))}: ${formatNumber(model.inference_ms)} ms</span>
     </div>
+    <p class="model-origin">${escapeHtml(t("ai.staticMaps"))}: ${escapeHtml(origin)}</p>
   `;
 }
 

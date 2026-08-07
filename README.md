@@ -34,7 +34,7 @@ Demonstrar uma plataforma municipal de inteligência climática capaz de:
 - receber leituras ambientais simuladas de sensores LoRa/Meshtastic;
 - validar payloads e classificar risco;
 - enriquecer o cenário com bases oficiais modeladas em cache local;
-- incorporar saídas simplificadas de nowcasting de inundação urbana;
+- executar um Mini U-RNN (ConvGRU) no próprio servidor para prever lâmina d'água de inundação urbana;
 - buscar cenas Sentinel-2 recentes e calcular índices espectrais reais;
 - gerar alerta inspirado em CAP com risco, localização, horizonte temporal e instrução;
 - exibir o alerta em dashboard responsivo com simulação de celular;
@@ -60,6 +60,7 @@ Uma equipe municipal acompanha um evento de chuva intensa, seleciona o municípi
 ## Versão final para avaliação
 
 - Projeto principal da demonstração: `techguard-municipal/`.
+- Documento técnico para defesa perante a banca: `DOCUMENTACAO_TECNICA_PARA_BANCA.md`.
 - Entrada de execução: `techguard-municipal/run_server.py`.
 - Interface: `http://127.0.0.1:8787`.
 - Dados locais principais: `techguard-municipal/data/`.
@@ -104,7 +105,7 @@ Papel dos módulos:
 
 - `Integracao-LoRa-Meshtastic`: validação de payloads, classificação por limiares e geração de mensagens curtas.
 - `Mapa-de-Suscetibilidade-a-Inundacoes`: evidências geoespaciais e mapas técnicos usados como referência de suscetibilidade.
-- `urban-flood`: experimento de nowcasting inspirado em U-RNN, com métricas e saídas locais.
+- `urban-flood`: experimento de nowcasting inspirado em U-RNN, com métricas e saídas locais. É a origem dos dados de treino e da arquitetura que a aplicação final executa.
 - `techguard-municipal`: aplicação web final que integra os dados, expõe API local, renderiza dashboard, mapa operacional, alerta móvel, envio por Telegram e chat de IA.
 
 ## Pipeline ponta a ponta
@@ -114,7 +115,7 @@ flowchart LR
   A[Leituras JSONL simuladas<br/>LoRa/Meshtastic] --> B[Validação de payloads<br/>techguard_alertas.pipeline]
   B --> C[Classificação por limiares<br/>nível, chuva, taxa de subida]
   D[Caches oficiais modelados<br/>CEMADEN, ANA, IBGE, SGB, MapBiomas] --> E[Enriquecimento municipal]
-  F[Nowcasting U-RNN simplificado<br/>urban-flood outputs] --> E
+  F[Mini U-RNN ConvGRU<br/>PyTorch executado no servidor] --> E
   C --> G[Agregação conservadora<br/>maior risco por evidência]
   E --> G
   H[Earth Search STAC<br/>Sentinel-2 L2A] --> I[Rasterio + NumPy<br/>RGB, NDVI, NDWI, MNDWI, NDBI]
@@ -132,7 +133,7 @@ Fluxo narrativo da demonstração:
 1. O sistema carrega leituras ambientais simuladas em `techguard-municipal/data/leituras_sensores.jsonl`.
 2. As leituras são validadas pelo pacote `techguard_alertas`.
 3. Cada leitura recebe uma classificação de risco por limiares.
-4. O estado municipal é enriquecido com caches locais de fontes oficiais e saída de nowcasting.
+4. O estado municipal é enriquecido com caches locais de fontes oficiais e com a saída do Mini U-RNN executado no servidor.
 5. O risco final é calculado de forma conservadora, usando a evidência mais severa.
 6. A API local gera o alerta com risco, área, horizonte, severidade, urgência, certeza e instrução.
 7. A interface web mostra municípios, mapa, métricas, pipeline, evidências e origem dos dados.
@@ -204,7 +205,7 @@ Fontes representadas:
 - IBGE: código e recorte municipal.
 - SGB/CPRM: suscetibilidade oficial.
 - MapBiomas: uso e cobertura do solo.
-- Nowcasting U-RNN simplificado: profundidade máxima prevista e confiança operacional.
+- Nowcasting U-RNN: profundidade máxima prevista, área alagada e mapa de lâmina d'água gerados pelo Mini U-RNN executado no servidor.
 
 ### Sentinel-2
 
@@ -250,11 +251,22 @@ Principais funções:
 
 ### Nowcasting
 
-O módulo `urban-flood` contém um experimento demonstrativo inspirado em U-RNN para nowcasting de inundação urbana. A POC municipal usa uma saída local simplificada em cache, com:
+A aplicação final **executa** um modelo neural. Ao subir, o servidor carrega `techguard-municipal/models/urnn_nowcasting.pt` em PyTorch e roda um Mini U-RNN — encoder convolucional, célula ConvGRU e decoder residual, 4.801 parâmetros — em CPU para cada município.
 
-- horizonte em minutos;
-- profundidade máxima prevista;
-- percentual de confiança operacional.
+Como funciona a inferência:
+
+1. Os **mapas estáticos** de 128 x 128 são montados por município. Blumenau usa o DEM e o HAND reais de `Mapa-de-Suscetibilidade-a-Inundacoes/rasters/`; Joinville e Florianópolis usam a bacia `location1` do UrbanFlood24 como catchment proxy. Em ambos os casos a impermeabilidade é ajustada para a fração urbana do MapBiomas.
+2. A **série de chuva** é construída a partir dos acumulados de 1 h e 24 h do CEMADEN, da leitura de chuva do sensor LoRa e da tendência do rio na ANA, em passos de 10 minutos.
+3. O modelo parte de **bacia seca** e faz um rollout autorregressivo: o spin-up reconstrói o estado atual e os passos seguintes cobrem o horizonte do município. A lâmina d'água é consequência da chuva e do terreno, não de um valor pré-escrito.
+
+Saídas expostas no painel e em `/api/nowcasting`:
+
+- profundidade máxima prevista, área alagada e mapa de lâmina d'água em PNG;
+- horizonte em minutos e série de chuva usada no forçamento;
+- metadados do modelo: parâmetros, tempo de inferência, métricas de validação e origem dos mapas estáticos;
+- índice operacional de confiança, heurístico e auditável, que **não** representa acurácia, R² ou probabilidade calibrada.
+
+O treino fica em `techguard-municipal/scripts/train_urnn.py` e usa o subconjunto UrbanFlood24 versionado em `urban-flood/data_demo/processed/`.
 
 ### Assistente Gemini
 
@@ -399,7 +411,7 @@ python -m unittest discover -s .\tests
 Resultado validado:
 
 ```text
-Ran 8 tests
+Ran 22 tests
 OK
 ```
 
@@ -411,8 +423,15 @@ Os testes verificam:
 - pipeline com fontes disponíveis;
 - marcação da origem dos dados;
 - descrição dos modos espectrais;
-- fórmulas de NDVI, MNDWI e NDBI.
-- geração da mensagem Telegram a partir do alerta do pipeline.
+- fórmulas de NDVI, MNDWI e NDBI;
+- geração da mensagem Telegram a partir do alerta do pipeline;
+- carregamento do checkpoint do Mini U-RNN com a arquitetura e a contagem de parâmetros esperadas;
+- saída de modelo vivo para os três municípios, com profundidades distintas entre si;
+- ordenação: quem tem mais chuva no forçamento recebe mais lâmina d'água prevista;
+- determinismo da inferência e ausência da grade numérica na serialização JSON;
+- montagem dos mapas estáticos, com DEM próprio em Blumenau e bacia proxy nos demais;
+- renderização do mapa de profundidade em PNG;
+- caminho de contingência declarado como tal quando o checkpoint é removido.
 
 ## API local
 
@@ -422,7 +441,9 @@ Endpoints:
 - `GET /api/state`: estado consolidado do dashboard.
 - `GET /api/municipios`: lista de municípios e resumo.
 - `GET /api/municipios/{slug}`: detalhe de um município.
-- `GET /api/evidencias`: índice de evidências e fontes.
+- `GET /api/evidencias`: índice de evidências e fontes, incluindo a auditoria do modelo de nowcasting.
+- `GET /api/nowcasting?municipio=blumenau`: saída do Mini U-RNN com série de chuva, estatísticas de profundidade e metadados do modelo.
+- `GET /api/nowcasting-image?municipio=blumenau&width=512&height=512`: mapa de lâmina d'água previsto, em PNG.
 - `GET /api/spectral-scene?municipio=blumenau`: metadados da cena Sentinel escolhida.
 - `GET /api/spectral-image?municipio=blumenau&modo=mndwi&width=960&height=540`: imagem PNG calculada.
 - `POST /api/processar-cenario`: retorna alerta e pipeline para um município.
@@ -473,7 +494,8 @@ Dados locais que permitem demonstração sem API externa:
 
 - Sensores LoRa/Meshtastic são simulados em JSONL local.
 - CEMADEN, ANA, IBGE, SGB/CPRM e MapBiomas estão representados por cache local demonstrativo.
-- Nowcasting é uma saída simplificada local, não uma previsão operacional em tempo real.
+- O Mini U-RNN é executado de verdade no servidor, mas foi treinado no UrbanFlood24 e não é uma modelagem hidráulica calibrada para os municípios de Santa Catarina; apenas Blumenau usa DEM e HAND próprios, enquanto Joinville e Florianópolis usam a bacia `location1` como catchment proxy.
+- A confiança de nowcasting exibida no painel é um índice operacional heurístico e auditável, não uma probabilidade calibrada.
 - Sentinel-2 não é satélite ao vivo; a POC usa a cena recente disponível com menor nuvem local.
 - Gemini depende de chave e limite de API.
 - Telegram depende de bot, `chat_id`, internet e conversa/grupo de destino previamente autorizado.
@@ -493,7 +515,8 @@ Para evoluir para ambiente operacional:
 - integrar canais oficiais de alerta;
 - substituir o bot demonstrativo por canal oficial auditável de comunicação;
 - validar limiares com especialistas locais;
-- treinar ou integrar nowcasting com dados reais do município;
+- retreinar o U-RNN com séries de inundação observadas nos próprios municípios, substituindo o UrbanFlood24;
+- levantar DEM, impermeabilidade e cadastro de drenagem próprios para Joinville e Florianópolis, eliminando o catchment proxy;
 - criar fallback local de cenas Sentinel para demonstrações offline;
 - empacotar em Docker ou ambiente reprodutível equivalente.
 

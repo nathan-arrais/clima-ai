@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import requests
 
 from .core import build_evidence_index, build_state, get_municipality
+from .nowcasting import NowcastUnavailable, depth_legend, render_nowcast_png
 from .settings import DEFAULT_HOST, DEFAULT_PORT, STATIC_DIR
 from .spectral import render_spectral_png, get_operational_scene
 
@@ -56,6 +57,10 @@ class TechGuardHandler(BaseHTTPRequestHandler):
                     self._send_json(municipality)
             elif path == "/api/evidencias":
                 self._send_json(build_evidence_index())
+            elif path == "/api/nowcasting":
+                self._handle_nowcasting(query)
+            elif path == "/api/nowcasting-image":
+                self._handle_nowcasting_image(query)
             elif path == "/api/spectral-scene":
                 self._handle_spectral_scene(query)
             elif path == "/api/spectral-image":
@@ -236,6 +241,43 @@ class TechGuardHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _handle_nowcasting(self, query: dict[str, list[str]]) -> None:
+        municipality = self._municipality_from_query(query)
+        if municipality is None:
+            self._send_json({"error": "Município não encontrado."}, HTTPStatus.NOT_FOUND)
+            return
+        self._send_json(
+            {
+                "municipality": municipality["slug"],
+                "nowcasting": municipality["nowcasting"],
+                "legend": depth_legend(),
+            }
+        )
+
+    def _handle_nowcasting_image(self, query: dict[str, list[str]]) -> None:
+        municipality = self._municipality_from_query(query)
+        if municipality is None:
+            self._send_json({"error": "Município não encontrado."}, HTTPStatus.NOT_FOUND)
+            return
+
+        width = int(self._query_value(query, "width", "512"))
+        height = int(self._query_value(query, "height", "512"))
+        try:
+            data, result = render_nowcast_png(municipality, width=width, height=height)
+        except NowcastUnavailable as exc:
+            self._send_json({"error": str(exc)}, HTTPStatus.SERVICE_UNAVAILABLE)
+            return
+
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Nowcasting-Model", result["model"]["name"])
+        self.send_header("X-Nowcasting-MaxDepth", str(result["max_depth_m"]))
+        self.send_header("X-Nowcasting-Horizon", str(result["horizon_minutes"]))
+        self.end_headers()
+        self.wfile.write(data)
+
     def _handle_spectral_scene(self, query: dict[str, list[str]]) -> None:
         municipality = self._municipality_from_query(query)
         if municipality is None:
@@ -289,7 +331,9 @@ class TechGuardHandler(BaseHTTPRequestHandler):
                 "alert": municipality["alert"],
                 "official_cache": municipality["official_cache"],
                 "evidence": municipality["evidence"],
+                "nowcasting": municipality["nowcasting"],
             },
+            "nowcasting_model": state["evidence"]["nowcasting_model"],
             "municipalities_overview": [
                 {
                     "name": item["name"],
@@ -324,6 +368,9 @@ class TechGuardHandler(BaseHTTPRequestHandler):
                 "Use only the DASHBOARD CONTEXT sent in the latest message to explain results, metrics, evidence, "
                 "data sources, simulated/cache/model origins and Sentinel-2 indices. Be clear, concise and technical without exaggeration. "
                 "Do not invent data, do not say simulated sensors or cached sources are real time, and highlight uncertainty when it exists. "
+                "The nowcasting layer is different: a Mini U-RNN (ConvGRU) is actually loaded in PyTorch and run on the server for each "
+                "municipality, so predicted depth is genuine model output - but it was trained on the UrbanFlood24 dataset and is not a "
+                "hydraulic model calibrated for these municipalities. "
                 "When the question involves emergency decisions, explain that the dashboard is demonstrative and that operational decisions "
                 "must follow Civil Defense and official protocols."
             )
@@ -335,6 +382,9 @@ class TechGuardHandler(BaseHTTPRequestHandler):
             "Use somente o CONTEXTO DO PAINEL enviado na última mensagem para explicar resultados, métricas, evidências, "
             "fontes de dados, origem simulada/cache/modelo e índices Sentinel-2. Seja claro, objetivo e técnico sem exagero. "
             "Não invente dados, não diga que sensores ou bases simuladas são tempo real, e destaque incertezas quando existirem. "
+            "A camada de nowcasting é diferente: um Mini U-RNN (ConvGRU) é de fato carregado em PyTorch e executado no servidor para cada "
+            "município, então a profundidade prevista é saída real de modelo - mas ele foi treinado no UrbanFlood24 e não é um modelo "
+            "hidráulico calibrado para esses municípios. "
             "Quando a pergunta envolver decisão de emergência, explique que o painel é demonstrativo e que a decisão operacional "
             "deve seguir Defesa Civil e protocolos oficiais."
         )
